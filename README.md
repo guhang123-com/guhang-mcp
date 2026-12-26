@@ -90,7 +90,7 @@
 - [`docs/tools.md`](docs/tools.md)：68 个只读工具概览
 - [`docs/free-key.md`](docs/free-key.md)：免费 Key 获取与额度
 - [`server.json`](server.json)：官方 MCP Registry 元数据
-- `guhang-skill-0.17.0.zip`：Agent Skill 发布包
+- `guhang-skill-0.18.0.zip`：Agent Skill 发布包
 
 ## 边界与限制
 
@@ -103,3 +103,9 @@
 ## License
 
 MIT（文档、示例、Agent Skill、SDK）；品牌与商标说明见 [LICENSE](LICENSE)。问题反馈：709041365@qq.com 或 https://guhang123.com/v1/feedback 。
+
+
+## Agent 自助试用
+
+- `POST /v1/trial/register`（无需手机号）返回 72h `ghk_trial_` 试用 Key、8 位认领码与 `relay_text`；用户打开 `https://guhang123.com/claim` 手机号绑定后，新用户可领取 30 天 Pro（已有体验/付费套餐不重复发放）。
+- 匿名 `POST /mcp` 支持 `initialize`/`tools/list`（仅 core brief，30/分·2000/日，body≤64KB）。

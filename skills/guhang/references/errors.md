@@ -9,10 +9,10 @@
 | `heavy_rate_limited` | 429 | 超过重查询独立限流（场景包 / 分钟线归档 / 大结果导出 / 大 limit / 大时间窗 / SSE / 内容检索） | 读取 Retry-After 与 X-Heavy-RateLimit-* 头；降低 limit/时间窗、缩小查询范围或稍后重试 |
 | `busy` | 503 | 缓存装载繁忙或数据库连接池短暂过载 | 读取 Retry-After 后重试；降低并发/缩小查询范围 |
 | `bad_date` | 400 | date 不是 8 位 YYYYMMDD | 改为 YYYYMMDD，例如 20261218（不要带横线） |
-| `bad_symbol` | 400 | 代码格式无法识别 | 股票示例 600519 / 600519.SH / sh600519；特色指数示例 883957 / 883957.CI |
+| `bad_symbol` | 400 | 单代码校验失败（bars/minute/limit 等按单 symbol 查询）；/v1/quote 等批量接口会忽略非法代码并在 missing 中列出（HTTP 200） | 股票示例 600519 / 600519.SH / sh600519；特色指数示例 883957 / 883957.CI；批量查询请检查 missing 列表 |
 | `bad_request` | 400 | 参数缺失/格式非法/超范围（表名/枚举/limit/days/offset 等） | 按 hint 修正参数；表名只允许 [a-z0-9_]；越界参数不再静默截断而是返回 400 |
 | `not_found` | 404 | 表不存在 / 该日期无数据（可能非交易日或尚未聚合） | 调用 /v1/meta/freshness 查看 trade_date 与最新数据日期；非交易日换最近交易日 |
-| `method_not_allowed` | 405 | 路径不支持该 HTTP 方法 | 数据查询端点均为 GET；POST 仅用于 /v1/stream/ticket、/v1/feedback、/v1/register/* 等少量入口与 /mcp |
+| `method_not_allowed` | 405 | 路径不支持该 HTTP 方法 | 数据查询端点均为 GET；POST 仅用于 /v1/stream/ticket、/v1/feedback、/v1/webhooks*、/v1/skills*、/v1/register/*、/v1/trial/register、/v1/claim/*、/v1/auth/*、/v1/account/*、/v1/upgrade-leads 等少量入口与 /mcp（/v1/apply 已 410） |
 | `unsupported_media_type` | 415 | POST /v1/stream/ticket 或 POST /mcp 携带的 Content-Type 非 application/json（缺省 Content-Type 时按 application/json 处理） | 发送 header Content-Type: application/json |
 | `payload_too_large` | 413 | 请求体超过 2MB 上限（统一返回错误信封） | 减小 JSON body；/mcp 超过 2MB 返回 JSON-RPC 413 |
 | `query_timeout` | 504 | query_market 查询超过 5s statement_timeout | 缩小 date/code 范围、降低 limit，或改用 /v1/day\|/v1/quote\|/v1/limit 等专用端点 |
@@ -29,3 +29,20 @@
 | `demo_rate_limited` | 429 | 匿名体验接口超过每 IP 12 次/分钟或 200 次/日 | 读取 Retry-After 后重试；注册免费 API Key 可继续使用（首 30 天 Pro 体验，之后 Free 入门） |
 | `bad_phone` | 400 | 手机号格式不正确 | 填写 11 位中国大陆手机号（如 13800138000） |
 | `csrf_invalid` | 403 | 跨站请求或缺少 CSRF 令牌 | 从官网同源页面提交；不要从第三方页面直接 POST |
+| `invalid_params` | 400 | 参数缺失/类型不符/枚举或边界不合法（MCP 返回 JSON-RPC -32602 或 isError 信封） | 按 hint 的 param/allowed 修正；查看 tools/list inputSchema 或 /v1/openapi.json |
+| `bad_token` | 401 | Bearer Key 不存在/格式错误/已失效 | 确认复制完整 ghk_ 开头的 Key；丢失请在 /me 重新复制或轮换 |
+| `token_expired` | 401 | API Key 超过有效期或被停用 | 在 /me 查看 Key 状态并轮换；账号绑定 Key 可自助管理 |
+| `account_required` | 403 | 该操作需要账号绑定的 API Key（如 Webhook 自助管理） | 在 /me 登录后复制账号绑定的 Key；独立 Key 不支持该操作 |
+| `upgrade_required` | 403 | 当前套餐/额度不支持该能力（如 Free 的 SSE/Webhook/深历史） | 查看 /pricing 或调用 /v1/plans 了解可用套餐，可由 /pricing#lead 提交升级意向 |
+| `tool_not_loaded` | 409 | MCP 调用已授权但被当前会话 toolset 隐藏的工具 | 带 ?toolset=all 或所需分组重新 initialize 绑定会话，或每次请求带 ?toolset=；也可用 rest_fallback REST 端点 |
+| `webhook_not_found` | 404 | Webhook id 不存在或不属于当前账号 | 先 GET /v1/webhooks 查看本账号订阅 id |
+| `webhook_limit` | 429 | 账号 Webhook 数量达套餐上限（或套餐 webhook_max=0） | 删除旧订阅或升级套餐（/pricing）；webhook_max=0 时先查看 /v1/plans |
+| `skill_not_found` | 404 | SkillHub slug/version 不存在或不可见 | 先 search_skills 或 GET /v1/skills/index.json 查询可用 slug 与版本 |
+| `trial_disabled` | 503 | Agent 自助试用当前关闭（灰度维护） | 稍后再试，或让用户访问 /me#register 用手机号注册领取首 30 天 Pro |
+| `trial_rate_limited` | 429 | Agent 试用 Key 发放/查询过于频繁（单 IP、网段、UA 或全局每日上限） | 读取 Retry-After 后重试；单 IP 每日限领，可直接让用户手机号注册 |
+| `trial_expired` | 410 | Agent 试用 Key 或认领码已过期（默认 72 小时） | 让 Agent 重新 POST /v1/trial/register 发起，或直接注册领取首 30 天 Pro |
+| `claim_code_invalid` | 400 | 认领码格式/内容无效或对应试用已失效 | 核对 Agent 给出的 8 位大写字母/数字认领码；不要重复尝试超过 5 次 |
+| `trial_claim_exists` | 409 | 该试用已被其他账号认领，或当前账号已认领过试用 | 同一手机号只能认领一个试用身份；如已认领请直接使用账号 Key |
+| `claim_rate_limited` | 429 | 认领码尝试过多（5 次锁 10 分钟）或认领接口调用过于频繁 | 等待 Retry-After 后重试；确认认领码来自 Agent 的 /v1/trial/register 响应 |
+| `session_required` | 401 | 需要登录 Cookie Session 的账号接口（如 /v1/claim/redeem、/v1/account/*）未登录或会话过期 | 先到 /me 登录；认领试用可打开 /claim 用手机号注册/登录 |
+| `unavailable` | 503 | 服务启动中、数据库连接池暂不可用或依赖异常 | 读取 Retry-After 后重试；查看 /v1/status 与 /readyz |

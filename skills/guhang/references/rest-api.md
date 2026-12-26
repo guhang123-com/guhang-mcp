@@ -16,6 +16,10 @@
 
 | Method | Path | Scope | 说明 |
 |---|---|---|---|
+| POST | `/v1/trial/register` | `public` | Agent 自助试用注册（匿名）：无需手机号/邮箱，一次调用返回 72h 试用 Key（ghk_trial_）、8 位认领码、claim_url 与可转述给用户的 relay_text；按 IP/网段/UA/全局限频 |
+| GET | `/v1/trial/status` | `read:*` | 查询当前试用 Key 状态：trial.hours_left/claimed、next_action（relay_to_user_claim/upgrade_to_pro/register_trial_again）、升级与注册入口；已绑定账号的 Key 返回 plan/trial 天数 |
+| GET | `/v1/claim/preview` | `public` | 认领页预览：?code=8 位认领码；返回 ok_need_auth/ok_ready/claimed_self/claimed_other/expired/invalid 及试用摘要（不泄露手机号） |
+| POST | `/v1/claim/redeem` | `session` | 登录用户认领 Agent 试用（需 Cookie Session + X-CSRF-Token）：合并试用 Key 到当前账号并发放首 30 天 Pro（已有 new_user_trial 或付费套餐不重复发放/不降级） |
 | GET | `/v1/quote` | `read:l1` | 实时最新快照（≤200 个代码，含封板标记/seal_amount/trade_date/is_stale/market_state；核心宽基指数读 l1.index_snapshot；883xxx 特色指数按需盘中快照；非法代码忽略并列入 missing） |
 | GET | `/v1/global/quote` | `read:market` | 全球指数快照（DJI/IXIC/SPX/HSI/N225/KS11/XIN9 均支持盘中实时，多源批量优先自动切换；15秒内缓存复用 cached=true/cache_age_s，短暂异常时用10分钟内最近实时快照 source=intraday_cached/real_time=true，连续失败按 5-60 秒退避后重试；实时源均不可用且无缓存时回退 index_global 最近日线 source=eod/real_time=false，并附 live_cache 元信息；symbols 逗号分隔） |
 | GET | `/v1/bars` | `read:l1` | L1 分钟 bar（symbol 必填；mins=1/5/15/30/60/120，limit≤500 默认 60 取最近 N 根、无 offset；默认含 09:25 真实竞价 bar，排除 09:15-09:24/09:26-09:29 虚拟价，include_auction=true 含全部；历史 1/5min 可回退 /v1/minutes） |
@@ -42,7 +46,7 @@
 | POST | `/v1/webhooks/{wid}/test` | `read:*` | 发送测试事件到当前账号 Webhook（入队 test 事件，worker 30s 内投递；在 deliveries 查看结果） |
 | GET | `/v1/webhooks/{wid}/deliveries` | `read:*` | Webhook 投递日志（当前账号；event/attempts/status/last_error/时间，limit/offset 分页） |
 | POST | `/v1/webhooks/{wid}/rotate-secret` | `read:*` | 轮换 Webhook HMAC secret（新 secret 仅返回一次，旧 secret 立即失效） |
-| GET | `/v1/task-routes` | `public` | 任务路由表：按需求选场景包/工具/端点（goal 关键词过滤；无状态公开） |
+| GET | `/v1/task-routes` | `public` | 任务路由表：按需求选场景包/工具/端点（goal 关键词过滤；无状态公开；支持 limit/offset 分页、compact 摘要、include_policy=false 省略决策表） |
 | GET | `/v1/meta/version` | `public` | 版本与更新感知：当前 version、min_skill_version、changelog_url、skill_url 与最新变更条目（结构化） |
 | GET | `/v1/meta/catalog` | `read:market\|l1\|news` | 表清单（含中文名/说明；schema=market\|l1\|news） |
 | GET | `/v1/meta/search` | `any` | 元数据搜索（先搜后查）：跨表/字段/口径返回候选，再 describe_table/query_market |
@@ -67,7 +71,7 @@
 | GET | `/v1/register/policy` | `public` | 免费政策、新用户 30 天 Pro 体验额度与短信注册状态（含 consent_version，用于注册请求的 policy_version） |
 | POST | `/v1/register/send-code` | `public` | 发送注册短信验证码（公开；body 需 phone、agree=true、policy_version=consent_version；同号 60 秒 1 次、每日 5 次） |
 | POST | `/v1/register/verify` | `public` | 验证手机号并自动生成只读 API Key（公开；body 需 phone、code、password、agree=true、policy_version；响应 key.key 为完整 Key，仅返回一次） |
-| GET | `/v1/demo/{quote,daily,minutes,market,intraday,micro,review}` | `public` | 匿名体验接口（免登录；每 IP 12 次/分钟、200 次/日；结果截断；按现状提供）；例：/v1/demo/quote?symbol=600519、/v1/demo/review?date=20261222、/v1/demo/micro?symbols=600519,000001 |
+| GET | `/v1/demo/{quote,daily,minutes,market,intraday,micro,review}` | `public` | 匿名体验接口（免登录；每 IP 12 次/分钟、200 次/日；结果截断；按现状提供）；例：/v1/demo/quote?symbol=600519、/v1/demo/review（默认最近交易日；匿名仅近 3 个交易日，更早 date 返回 403）、/v1/demo/micro?symbols=600519,000001 |
 | GET | `/v1/limit` | `read:market` | 涨跌停复盘：涨停/炸板/跌停、连板梯队与分层、涨停原因；compact=true 仅核心列，parts 只取指定块，fields 投影行字段（如 security_code,name,limit_times,first_time,open_times,reason）；offset 作用于各块 |
 | GET | `/v1/limit/intraday` | `read:market` | 分钟级封板快照（l1.limit_snapshot_1m）：当日涨停/炸板/跌停/触板股每分钟 price/bid1_v/bid1_price/ask1_v/ask1_price/seal_amount/limit_status/first_time/open_times；支持 date+code+start_time/end_time 查询，limit<=5000（默认 1000）、offset 分页；自 2026-12-26 起逐日归档并保留≥60交易日 |
 | GET | `/v1/lhb/active-seats` | `read:market` | 龙虎榜活跃席位聚合榜：按 exalter 统计近 days 天上榜次数/涉及股票/活跃天数/净买额与偏好个股/原因；支持 start_date/end_date、sort=times\|stock_days\|net_buy\|stocks\|active_days、min_times、limit<=200，默认近 20 交易日 |

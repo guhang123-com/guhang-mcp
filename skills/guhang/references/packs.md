@@ -1,6 +1,6 @@
 # 场景包（一次拿全上下文）
 
-所有场景包返回统一信封：{pack, pack_version, date, date_format, as_of, freshness_s, quality_ok, quality_summary, quality_scope, warnings[], snapshot_id, snapshot_replayable, units, components[], count, data}；缺失数据为 null 并写入 warnings，不伪造。quality_ok=true 表示与包 scope 相关的平台质量自检无 fail；warn（如历史分钟归档缺口/盘中时效提示）仍保留在 warnings，不阻断当前包数据但请阅读；quality_summary 为全量 13 项质量巡检的 ok/warn/fail 计数，quality_scope 说明本次判定范围，count 为列表/子项条数；completeness_ok 表示该包内部各子块是否返回且日期一致（盘中常为 false，见 data.completeness.missing）。snapshot_id 是内容指纹：管理员存档后的快照可用 GET /v1/snapshots/{id} 回放（未存档返回 404，snapshot_replayable=false）。
+所有场景包返回统一信封：{pack, pack_version, date, date_format, as_of, freshness_s, quality, warnings[], snapshot_id, archived_snapshot_id, snapshot_replayable, units, components[], count, data}；缺失数据为 null 并写入 warnings，不伪造。quality{} 是唯一权威判据：status=ok|warn|fail；ok=严格成功(status==ok)；usable=是否可用(status!=fail)；degraded=status!=ok；blocking=status==fail；warn 时 usable=true 且 warnings 列出告警，必须阅读；顶层 quality_ok/quality_summary 等为已弃用兼容别名（顶层 quality_ok 等价 usable）；quality_summary 为全量 13 项质量巡检的 ok/warn/fail 计数，quality_scope 说明本次判定范围，count 为列表/子项条数；completeness_ok 表示该包内部各子块是否返回且日期一致（盘中常为 false，见 data.completeness.missing）。snapshot_id 是内容指纹：管理员存档后的快照可用 GET /v1/snapshots/{id} 回放（未存档返回 404，snapshot_replayable=false）。
 
 | pack | REST 端点 | MCP 工具 | 参数 | 说明 |
 |---|---|---|---|---|
@@ -17,6 +17,6 @@
 
 常见陷阱：
 - 盘后数据入库有时间窗（如 limit_daily_stats 约 17:05-19:30，SLA 19:30；特征官方校准 19:45/20:15/21:15）；盘中 review 的涨停口径用 l1.day_state 近似，并在 `warnings`/`date_note` 标注；
-- `quality_ok=true` 表示与包 scope 相关的平台质量自检无 fail；`warnings` 仍可能含非阻断告警（历史分钟归档缺口、盘中口径、缺失子块说明等），必须阅读；
+- `quality{}` 是唯一权威判据（status=ok|warn|fail；ok=严格成功；usable=status!=fail；blocking=status==fail）；warn 时 usable 仍为 true，`warnings` 可能含非阻断告警（历史分钟归档缺口、盘中口径、缺失子块说明等），必须阅读；顶层 `quality_ok` 为已弃用兼容别名；
 - `has_more=true` 表示列表被截断，按 `has_more_note` 缩小范围或下钻 `query_market`；不要假设默认页即全量；
 - `snapshot_id` 为内容指纹；管理员存档后的快照可回放（`GET /v1/snapshots/{id}`），未存档返回 404。

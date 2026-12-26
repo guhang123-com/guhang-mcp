@@ -19,7 +19,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.17.0"
+CLI_VERSION = "0.18.0"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -69,13 +69,23 @@ def _save_config(data: dict) -> None:
 def _server(args) -> str:
     cfg = _load_config()
     return str(getattr(args, "server", None) or os.environ.get("GUHANG_SERVER")
-               or cfg.get("server") or DEFAULT_SERVER).rstrip("/")
+               or cfg.get("server") or cfg.get("base_url") or DEFAULT_SERVER).rstrip("/")
 
 
 def _token(args) -> str:
     cfg = _load_config()
-    return str(getattr(args, "token", None) or os.environ.get("GUHANG_TOKEN")
-               or cfg.get("token") or "").strip()
+    tok = getattr(args, "token", None)
+    if not tok:
+        tok = (os.environ.get("GUHANG_TOKEN")
+               or cfg.get("token") or cfg.get("auth_token") or "")
+        if not tok:
+            authz = cfg.get("authorization")
+            if isinstance(authz, str):
+                a = authz.strip()
+                if a.lower().startswith("bearer "):
+                    a = a[7:].strip()
+                tok = a
+    return str(tok or "").strip()
 
 
 def _mask(token: str) -> str:
@@ -96,8 +106,13 @@ def _request(args, method: str, path: str, params: dict | None = None,
     headers = {"Accept": "application/json, application/octet-stream, text/event-stream"}
     if auth:
         tok = _token(args)
-        if tok:
-            headers["Authorization"] = "Bearer " + tok
+        if not tok:
+            raise CliError(
+                "no API token configured; run `guhang auth set --token <ghk_...>`, "
+                "set GUHANG_TOKEN, or (for Agents) POST /v1/trial/register to obtain a "
+                "72h ghk_trial_ key and relay the claim code to a user", code="missing_token",
+                exit_code=2)
+        headers["Authorization"] = "Bearer " + tok
     if content_type:
         headers["Content-Type"] = content_type
     if extra_headers:
@@ -167,6 +182,34 @@ def cmd_auth(args) -> int:
     return 0
 
 
+def _credential_info(args) -> dict:
+    cfg_path = _config_path()
+    cfg = _load_config()
+    if getattr(args, "token", None):
+        tsrc = "flag"
+    elif os.environ.get("GUHANG_TOKEN"):
+        tsrc = "env:GUHANG_TOKEN"
+    elif cfg.get("token"):
+        tsrc = f"config:{cfg_path}:token"
+    elif cfg.get("auth_token"):
+        tsrc = f"config:{cfg_path}:auth_token"
+    elif cfg.get("authorization"):
+        tsrc = f"config:{cfg_path}:authorization"
+    else:
+        tsrc = "none"
+    if getattr(args, "server", None):
+        ssrc = "flag"
+    elif os.environ.get("GUHANG_SERVER"):
+        ssrc = "env:GUHANG_SERVER"
+    elif cfg.get("server") or cfg.get("base_url"):
+        ssrc = f"config:{cfg_path}"
+    else:
+        ssrc = "default"
+    return {"config_path": str(cfg_path), "config_exists": cfg_path.is_file(),
+            "config_keys": sorted(cfg.keys()) if isinstance(cfg, dict) else [],
+            "token_source": tsrc, "server_source": ssrc, "cli_version": CLI_VERSION}
+
+
 def cmd_doctor(args) -> int:
     _, sc, _ = _request(args, "GET", "/v1/meta/selfcheck")
     try:
@@ -175,6 +218,10 @@ def cmd_doctor(args) -> int:
         usage = {"error": exc.message}
     ok = bool(isinstance(sc, dict) and sc.get("ok") is not False)
     out = {"ok": ok, "server": _server(args), "selfcheck": sc, "usage": usage}
+    if getattr(args, "verbose", False):
+        out["credentials"] = _credential_info(args)
+        out["server_version"] = (sc.get("version") or sc.get("tools_version")
+                                 if isinstance(sc, dict) else None)
     _emit(args, out)
     return 0 if ok else 1
 
@@ -282,22 +329,44 @@ def cmd_dataset(args) -> int:
 
 
 def cmd_sse(args) -> int:
-    path = args.path if args.path.startswith("/") else "/" + args.path
-    if args.query and "?" not in path:
-        path += "?" + args.query
+    raw_path = args.path if args.path.startswith("/") else "/" + args.path
+    base, _, q_in_path = raw_path.partition("?")
+    query = args.query or ""
+    if q_in_path:
+        query = (query + "&" + q_in_path) if query else q_in_path
+    path = base
     deadline = time.time() + args.seconds if args.seconds else None
     last_id = args.last_event_id or ""
+    mode = "once" if getattr(args, "oneshot", False) else str(getattr(args, "mode", "") or "session")
     count = 0
+    tk = ""
+    stream_url = ""
+    tk_exp = 0.0
     while True:
         if deadline and time.time() >= deadline:
             return 0
         if args.max_events and count >= args.max_events:
             return 0
-        _, ticket, _ = _request(args, "POST", "/v1/stream/ticket", body={"path": path})
-        tk = ticket.get("ticket") if isinstance(ticket, dict) else ""
-        if not tk:
-            raise CliError("ticket response missing ticket", "bad_response", exit_code=1)
-        url = _server(args) + path + ("&" if "?" in path else "?") + "ticket=" + urllib.parse.quote(tk)
+        now_ts = time.time()
+        if not tk or mode == "once" or now_ts >= tk_exp - 5:
+            body = {"path": path, "mode": mode}
+            if query:
+                body["query"] = query
+            _, ticket, _ = _request(args, "POST", "/v1/stream/ticket", body=body)
+            tk = ticket.get("ticket") if isinstance(ticket, dict) else ""
+            if not tk:
+                raise CliError("ticket response missing ticket", "bad_response", exit_code=1)
+            try:
+                ttl = float(ticket.get("expires_in") or (600 if mode == "session" else 60))
+            except (TypeError, ValueError):
+                ttl = 600.0 if mode == "session" else 60.0
+            tk_exp = now_ts + ttl
+            rel = ticket.get("url") if isinstance(ticket, dict) else ""
+            if not (isinstance(rel, str) and rel.startswith("/")):
+                rel = (path + ("?" + query + "&" if query else "?") + "ticket="
+                       + urllib.parse.quote(tk))
+            stream_url = _server(args) + rel
+        url = stream_url
         headers = {"Accept": "text/event-stream", "Authorization": "Bearer " + _token(args)}
         if last_id:
             headers["Last-Event-ID"] = last_id
@@ -338,6 +407,8 @@ def cmd_sse(args) -> int:
             body = exc.read().decode("utf-8", "replace")[:300]
             print(json.dumps({"type": "sse_error", "status": exc.code, "body": body}),
                   file=sys.stderr)
+            if exc.code == 401:
+                tk = ""
         except Exception as exc:  # noqa: BLE001
             print(json.dumps({"type": "sse_error", "error": str(exc)}), file=sys.stderr)
         if deadline is None and not args.reconnect:
@@ -423,6 +494,9 @@ def cmd_skill(args) -> int:
                                  params={"version": args.version}, raw=True)
         dest = Path(args.dir or (Path.home() / ".agents" / "skills")) / args.slug
         dest.mkdir(parents=True, exist_ok=True)
+        root_resolved = dest.resolve()
+        max_total = 50 * 1024 * 1024
+        total = 0
         with zipfile.ZipFile(__import__("io").BytesIO(content)) as zf:
             written = []
             for info in zf.infolist():
@@ -431,9 +505,20 @@ def cmd_skill(args) -> int:
                 name = info.filename.replace("\\", "/")
                 if name.startswith(args.slug + "/"):
                     name = name[len(args.slug) + 1:]
-                if not name or name.startswith("/") or ".." in name.split("/"):
+                if (not name or name.startswith("/") or ".." in name.split("/")
+                        or re.match(r"^[A-Za-z]:", name)):
                     continue
                 target = dest / name
+                try:
+                    resolved = target.resolve()
+                    resolved.relative_to(root_resolved)
+                except (ValueError, OSError):
+                    continue
+                size = int(info.file_size or 0)
+                total += size
+                if size > max_total or total > max_total:
+                    raise CliError("skill package too large (>50MB uncompressed)",
+                                   "bad_request", exit_code=1)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(zf.read(info))
                 written.append(name)
@@ -506,16 +591,19 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--json", action="store_true", help="compact JSON output")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("auth", help="save/list/clear local token config")
+    p = sub.add_parser("auth", help="save/show/clear local token config (subcommands: set|status|clear)")
     asub = p.add_subparsers(dest="auth_cmd", required=True)
     a = asub.add_parser("set")
-    a.add_argument("--token", default="")
-    a.add_argument("--server", default="")
+    a.add_argument("--token", default=argparse.SUPPRESS)
+    a.add_argument("--server", default=argparse.SUPPRESS)
     a.set_defaults(func=cmd_auth)
     asub.add_parser("status").set_defaults(func=cmd_auth)
     asub.add_parser("clear").set_defaults(func=cmd_auth)
 
-    sub.add_parser("doctor", help="run selfcheck + usage").set_defaults(func=cmd_doctor)
+    p = sub.add_parser("doctor", help="run selfcheck + usage")
+    p.add_argument("--verbose", action="store_true",
+                   help="include credential source/path and version details")
+    p.set_defaults(func=cmd_doctor)
 
     p = sub.add_parser("query", help="query_market (market.* tables)")
     p.add_argument("table")
@@ -588,8 +676,14 @@ def build_parser() -> argparse.ArgumentParser:
     d.set_defaults(func=cmd_dataset)
 
     p = sub.add_parser("sse", help="SSE stream with ticket exchange and Last-Event-ID reconnect")
-    p.add_argument("--path", default="/v1/stream/events")
-    p.add_argument("--query", default="types=news,openwin")
+    p.add_argument("--path", default="/v1/stream/events",
+                   help="SSE path: /v1/stream/events|quotes|market|full")
+    p.add_argument("--query", default="",
+                   help="query string e.g. types=news,openwin (events) / symbols=600519 (quotes)")
+    p.add_argument("--mode", choices=["session", "once"], default="session",
+                   help="ticket mode: session=600s 可复用（默认，重连不重复换票）/ once=60s 一次性")
+    p.add_argument("--oneshot", action="store_true",
+                   help="等价 --mode once（每次重连重新换 60s 一次性票）")
     p.add_argument("--seconds", type=float, default=30)
     p.add_argument("--max-events", type=int, default=0)
     p.add_argument("--last-event-id", default="")

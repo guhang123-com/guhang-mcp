@@ -20,10 +20,28 @@ def load_config() -> tuple[str, str]:
         cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8-sig"))
     except Exception:
         cfg = {}
-    base = str(os.environ.get("GUHANG_SERVER") or cfg.get("base_url") or "").strip().rstrip("/")
-    token = str(os.environ.get("GUHANG_TOKEN") or cfg.get("auth_token") or "").strip()
-    if not base:
-        base = "https://guhang123.com"
+    cli_cfg = {}
+    try:
+        cli_cfg = json.loads((Path.home() / ".guhang" / "config.json").read_text(encoding="utf-8-sig"))
+    except Exception:
+        cli_cfg = {}
+
+    def _tok(c: dict) -> str:
+        t = str(c.get("auth_token") or c.get("token") or "").strip()
+        if not t:
+            authz = c.get("authorization")
+            if isinstance(authz, str):
+                t = authz.strip()
+                if t.lower().startswith("bearer "):
+                    t = t[7:].strip()
+        return t
+
+    def _base(c: dict) -> str:
+        return str(c.get("base_url") or c.get("server") or "").strip().rstrip("/")
+
+    base = (str(os.environ.get("GUHANG_SERVER") or "").strip().rstrip("/")
+            or _base(cfg) or _base(cli_cfg) or "https://guhang123.com")
+    token = str(os.environ.get("GUHANG_TOKEN") or "").strip() or _tok(cfg) or _tok(cli_cfg)
     return base, token
 
 
@@ -63,7 +81,7 @@ def cmd_check(public_only: bool = False) -> int:
     }
     if not token:
         if not public_only:
-            print("SELFCHECK_ERROR:", "missing auth_token: edit config/guhang.json or set GUHANG_TOKEN "
+            print("SELFCHECK_ERROR:", "missing token/auth_token: edit config/guhang.json (token) or ~/.guhang/config.json or set GUHANG_TOKEN "
                                       "(or run with --public for a connectivity-only check)")
             return 1
         out["note"] = "未配置 auth_token：仅验证了公开连通性（--public），未验证认证/权限"
