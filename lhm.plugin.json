@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.9",
+  "version": "0.19.10",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -1692,6 +1692,15 @@
           },
           "as_of": {
             "description": "as_of（工具业务字段，详见工具说明）"
+          },
+          "day_state_date": {
+            "description": "day_state_date（工具业务字段，详见工具说明）"
+          },
+          "is_trade_day": {
+            "description": "is_trade_day（工具业务字段，详见工具说明）"
+          },
+          "requested_date": {
+            "description": "requested_date（工具业务字段，详见工具说明）"
           }
         },
         "required": [
