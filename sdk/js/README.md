@@ -2,7 +2,7 @@
 
 零依赖 ESM（浏览器 / Node ≥ 18），覆盖 JSON API 与 SSE 实时流（自动 ticket + Last-Event-ID 重连）。
 
-> Agent 尚无 Key 时：可先 `POST /v1/trial/register`（无需手机号）获取 72 小时 `ghk_trial_` 试用 Key 与 8 位认领码；把响应的 `claim_url` 转述给用户，用户在 `https://guhang123.com/claim` 绑定后可领取 30 天 Pro（已有体验/付费套餐不重复发放）。匿名 `POST /mcp` 也支持 `initialize`/`tools/list`（仅 core brief）。
+> Agent 尚无 Key 时：可先 `POST /v1/trial/register`（无需手机号）获取 72 小时 `ghk_trial_` 试用 Key 与 8 位认领码；把响应的 `claim_url` 转述给用户，用户在 `https://guhang123.com/claim` 绑定后可领取 30 天 Pro（已有体验/付费套餐不重复发放）。匿名 `POST /mcp` 也支持 `initialize`/`tools/list`（default brief，15 工具概览）。
 
 ## 下载即用（无需包管理器）
 

@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.4",
+  "version": "0.19.5",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -26,11 +26,23 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "查看表字段/类型/中文口径/3 行样例。table 可传 market.xxx、l1.xxx、news.xxx，或特殊值 features(实时特征字典)、definitions(平台口径定义)。",
+      "description": "查看表字段/类型/中文口径/3 行样例。table 可传 market.xxx、l1.xxx、news.xxx，或特殊值 features(实时特征字典)、definitions(平台口径定义)；宽表 columns 可用 offset/limit 分批读取。",
       "inputSchema": {
         "properties": {
           "table": {
             "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "default": 0,
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -81,17 +93,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -182,14 +203,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -197,7 +221,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -208,8 +270,44 @@
               "string",
               "null"
             ]
+          },
+          "table": {
+            "description": "table（工具业务字段，详见工具说明）"
+          },
+          "doc": {
+            "description": "doc（工具业务字段，详见工具说明）"
+          },
+          "columns": {
+            "description": "columns（工具业务字段，详见工具说明）"
+          },
+          "columns_total": {
+            "description": "columns_total（工具业务字段，详见工具说明）"
+          },
+          "columns_offset": {
+            "description": "columns_offset（工具业务字段，详见工具说明）"
+          },
+          "columns_returned": {
+            "description": "columns_returned（工具业务字段，详见工具说明）"
+          },
+          "columns_has_more": {
+            "description": "columns_has_more（工具业务字段，详见工具说明）"
+          },
+          "columns_next_offset": {
+            "description": "columns_next_offset（工具业务字段，详见工具说明）"
+          },
+          "sample": {
+            "description": "sample（工具业务字段，详见工具说明）"
+          },
+          "sample_note": {
+            "description": "sample_note（工具业务字段，详见工具说明）"
+          },
+          "features": {
+            "description": "features（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -220,14 +318,15 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "获取公告/研报 PDF 抽取全文：source=announcement|research；url 或 doc_id 二选一（search_content 结果的 content_doc_id 可直接传入）。返回 status/content/char_count/page_count/offset/truncated/next_offset/note；max_chars 默认 2000（上限 20000），offset 续取；未抓取返回 404+hint。",
+      "description": "获取公告/研报 PDF 抽取全文或 F10 文本：source=announcement|research|f10；url 或 doc_id 二选一（search_content 结果的 content_doc_id/doc_id 可直接传入；F10 doc_id 形如 600519:company）。返回 status/content/char_count/page_count/offset/truncated/next_offset/note；max_chars 默认 2000（上限 20000），offset 续取。",
       "inputSchema": {
         "properties": {
           "source": {
             "default": "announcement",
             "enum": [
               "announcement",
-              "research"
+              "research",
+              "f10"
             ],
             "type": "string"
           },
@@ -297,17 +396,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -398,14 +506,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -413,7 +524,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -424,8 +573,35 @@
               "string",
               "null"
             ]
+          },
+          "source": {
+            "description": "source（工具业务字段，详见工具说明）"
+          },
+          "status": {
+            "description": "status（工具业务字段，详见工具说明）"
+          },
+          "content": {
+            "description": "content（工具业务字段，详见工具说明）"
+          },
+          "char_count": {
+            "description": "char_count（工具业务字段，详见工具说明）"
+          },
+          "page_count": {
+            "description": "page_count（工具业务字段，详见工具说明）"
+          },
+          "returned_chars": {
+            "description": "returned_chars（工具业务字段，详见工具说明）"
+          },
+          "total_chars": {
+            "description": "total_chars（工具业务字段，详见工具说明）"
+          },
+          "truncated": {
+            "description": "truncated（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -499,17 +675,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -600,14 +785,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -615,7 +803,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -626,8 +852,35 @@
               "string",
               "null"
             ]
+          },
+          "pack": {
+            "description": "pack（工具业务字段，详见工具说明）"
+          },
+          "pack_version": {
+            "description": "pack_version（工具业务字段，详见工具说明）"
+          },
+          "date": {
+            "description": "date（工具业务字段，详见工具说明）"
+          },
+          "quality_scope_note": {
+            "description": "quality_scope_note（工具业务字段，详见工具说明）"
+          },
+          "compact_note": {
+            "description": "compact_note（工具业务字段，详见工具说明）"
+          },
+          "snapshot_note": {
+            "description": "snapshot_note（工具业务字段，详见工具说明）"
+          },
+          "available_sections": {
+            "description": "available_sections（工具业务字段，详见工具说明）"
+          },
+          "sections": {
+            "description": "sections（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -726,17 +979,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -827,14 +1089,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -842,7 +1107,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -853,8 +1156,23 @@
               "string",
               "null"
             ]
+          },
+          "pack": {
+            "description": "pack（工具业务字段，详见工具说明）"
+          },
+          "sections": {
+            "description": "sections（工具业务字段，详见工具说明）"
+          },
+          "micro_quality": {
+            "description": "micro_quality（工具业务字段，详见工具说明）"
+          },
+          "available_sections": {
+            "description": "available_sections（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -934,17 +1252,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -1035,14 +1362,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -1050,7 +1380,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -1061,8 +1429,23 @@
               "string",
               "null"
             ]
+          },
+          "pack": {
+            "description": "pack（工具业务字段，详见工具说明）"
+          },
+          "sections": {
+            "description": "sections（工具业务字段，详见工具说明）"
+          },
+          "compact_note": {
+            "description": "compact_note（工具业务字段，详见工具说明）"
+          },
+          "available_sections": {
+            "description": "available_sections（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -1077,8 +1460,14 @@
       "inputSchema": {
         "properties": {
           "symbols": {
-            "description": "逗号分隔字符串（不是数组），如 600519,000001.SZ，最多 200 个",
+            "description": "逗号分隔字符串（不是数组），如 600519,000001.SZ，最多 200 个代码",
             "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -1129,17 +1518,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -1230,14 +1628,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -1245,7 +1646,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -1256,8 +1695,17 @@
               "string",
               "null"
             ]
+          },
+          "missing": {
+            "description": "missing（工具业务字段，详见工具说明）"
+          },
+          "special_note": {
+            "description": "special_note（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -1321,17 +1769,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -1422,14 +1879,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -1437,7 +1897,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -1448,8 +1946,59 @@
               "string",
               "null"
             ]
+          },
+          "ok": {
+            "description": "ok（工具业务字段，详见工具说明）"
+          },
+          "service": {
+            "description": "service（工具业务字段，详见工具说明）"
+          },
+          "version": {
+            "description": "version（工具业务字段，详见工具说明）"
+          },
+          "server_time": {
+            "description": "server_time（工具业务字段，详见工具说明）"
+          },
+          "base_url": {
+            "description": "base_url（工具业务字段，详见工具说明）"
+          },
+          "checks": {
+            "description": "checks（工具业务字段，详见工具说明）"
+          },
+          "checks_total": {
+            "description": "checks_total（工具业务字段，详见工具说明）"
+          },
+          "checks_summary": {
+            "description": "checks_summary（工具业务字段，详见工具说明）"
+          },
+          "usage": {
+            "description": "usage（工具业务字段，详见工具说明）"
+          },
+          "freshness": {
+            "description": "freshness（工具业务字段，详见工具说明）"
+          },
+          "toolset": {
+            "description": "toolset（工具业务字段，详见工具说明）"
+          },
+          "loaded_tool_count": {
+            "description": "loaded_tool_count（工具业务字段，详见工具说明）"
+          },
+          "loaded_tools": {
+            "description": "loaded_tools（工具业务字段，详见工具说明）"
+          },
+          "tools_version": {
+            "description": "tools_version（工具业务字段，详见工具说明）"
+          },
+          "tools_list_changed": {
+            "description": "tools_list_changed（工具业务字段，详见工具说明）"
+          },
+          "sections": {
+            "description": "sections（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -1539,17 +2088,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -1640,14 +2198,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -1655,7 +2216,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -1666,8 +2265,53 @@
               "string",
               "null"
             ]
+          },
+          "skill_md": {
+            "description": "skill_md（工具业务字段，详见工具说明）"
+          },
+          "body": {
+            "description": "body（工具业务字段，详见工具说明）"
+          },
+          "description": {
+            "description": "description（工具业务字段，详见工具说明）"
+          },
+          "section": {
+            "description": "section（工具业务字段，详见工具说明）"
+          },
+          "sections": {
+            "description": "sections（工具业务字段，详见工具说明）"
+          },
+          "files": {
+            "description": "files（工具业务字段，详见工具说明）"
+          },
+          "file": {
+            "description": "file（工具业务字段，详见工具说明）"
+          },
+          "file_content": {
+            "description": "file_content（工具业务字段，详见工具说明）"
+          },
+          "max_chars": {
+            "description": "max_chars（工具业务字段，详见工具说明）"
+          },
+          "returned_chars": {
+            "description": "returned_chars（工具业务字段，详见工具说明）"
+          },
+          "total_chars": {
+            "description": "total_chars（工具业务字段，详见工具说明）"
+          },
+          "truncated": {
+            "description": "truncated（工具业务字段，详见工具说明）"
+          },
+          "trust": {
+            "description": "trust（工具业务字段，详见工具说明）"
+          },
+          "capability_check": {
+            "description": "capability_check（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -1761,17 +2405,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -1862,14 +2515,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -1877,7 +2533,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -1888,8 +2582,23 @@
               "string",
               "null"
             ]
+          },
+          "pack": {
+            "description": "pack（工具业务字段，详见工具说明）"
+          },
+          "sections": {
+            "description": "sections（工具业务字段，详见工具说明）"
+          },
+          "compact_note": {
+            "description": "compact_note（工具业务字段，详见工具说明）"
+          },
+          "available_sections": {
+            "description": "available_sections（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -1909,7 +2618,7 @@
           },
           "limit": {
             "default": 5,
-            "maximum": 30,
+            "maximum": 100,
             "minimum": 1,
             "type": "integer"
           },
@@ -1973,17 +2682,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -2074,14 +2792,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -2089,7 +2810,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -2100,8 +2859,38 @@
               "string",
               "null"
             ]
+          },
+          "goal": {
+            "description": "goal（工具业务字段，详见工具说明）"
+          },
+          "matched": {
+            "description": "matched（工具业务字段，详见工具说明）"
+          },
+          "task_routes": {
+            "description": "task_routes（工具业务字段，详见工具说明）"
+          },
+          "entry_policy": {
+            "description": "entry_policy（工具业务字段，详见工具说明）"
+          },
+          "entry_policy_hint": {
+            "description": "entry_policy_hint（工具业务字段，详见工具说明）"
+          },
+          "returned": {
+            "description": "returned（工具业务字段，详见工具说明）"
+          },
+          "compact": {
+            "description": "compact（工具业务字段，详见工具说明）"
+          },
+          "availability_basis": {
+            "description": "availability_basis（工具业务字段，详见工具说明）"
+          },
+          "availability_note": {
+            "description": "availability_note（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -2218,17 +3007,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -2319,14 +3117,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -2334,7 +3135,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -2345,8 +3184,23 @@
               "string",
               "null"
             ]
+          },
+          "table": {
+            "description": "table（工具业务字段，详见工具说明）"
+          },
+          "column_units": {
+            "description": "column_units（工具业务字段，详见工具说明）"
+          },
+          "column_notes": {
+            "description": "column_notes（工具业务字段，详见工具说明）"
+          },
+          "fields": {
+            "description": "fields（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -2448,17 +3302,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -2549,14 +3412,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -2564,7 +3430,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -2575,8 +3479,23 @@
               "string",
               "null"
             ]
+          },
+          "filters": {
+            "description": "filters（工具业务字段，详见工具说明）"
+          },
+          "sort": {
+            "description": "sort（工具业务字段，详见工具说明）"
+          },
+          "order": {
+            "description": "order（工具业务字段，详见工具说明）"
+          },
+          "fields": {
+            "description": "fields（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -2685,17 +3604,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -2786,14 +3714,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -2801,7 +3732,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -2812,8 +3781,26 @@
               "string",
               "null"
             ]
+          },
+          "query": {
+            "description": "query（工具业务字段，详见工具说明）"
+          },
+          "mode_used": {
+            "description": "mode_used（工具业务字段，详见工具说明）"
+          },
+          "embedding_available": {
+            "description": "embedding_available（工具业务字段，详见工具说明）"
+          },
+          "results": {
+            "description": "results（工具业务字段，详见工具说明）"
+          },
+          "index_coverage": {
+            "description": "index_coverage（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -2858,6 +3845,12 @@
             "description": "返回条数上限（默认 20）",
             "maximum": 100,
             "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 50000,
+            "minimum": 0,
             "type": "integer"
           }
         },
@@ -2909,17 +3902,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -3010,14 +4012,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -3025,7 +4030,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -3036,8 +4079,29 @@
               "string",
               "null"
             ]
+          },
+          "target": {
+            "description": "target（工具业务字段，详见工具说明）"
+          },
+          "schema": {
+            "description": "schema（工具业务字段，详见工具说明）"
+          },
+          "schemas_searched": {
+            "description": "schemas_searched（工具业务字段，详见工具说明）"
+          },
+          "total_candidates": {
+            "description": "total_candidates（工具业务字段，详见工具说明）"
+          },
+          "results": {
+            "description": "results（工具业务字段，详见工具说明）"
+          },
+          "next_steps": {
+            "description": "next_steps（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     },
@@ -3121,17 +4185,26 @@
                   "null"
                 ]
               },
+              "quality": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "质量对象：status/ok/usable/blocking/degraded/warnings（权威判据）"
+              },
               "quality_ok": {
                 "type": [
                   "boolean",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.usable）；请改读 quality"
               },
               "quality_status": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "deprecated": true,
+                "description": "已弃用兼容别名（=quality.status）；请改读 quality"
               }
             }
           },
@@ -3222,14 +4295,17 @@
             }
           },
           "units": {
-            "type": "object",
-            "additionalProperties": true
+            "type": [
+              "object",
+              "string"
+            ]
           },
           "quality_ok": {
             "type": [
               "boolean",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.usable；请读 quality）"
           },
           "quality_status": {
@@ -3237,7 +4313,45 @@
               "string",
               "null"
             ],
+            "deprecated": true,
             "description": "已弃用兼容别名（=quality.status）"
+          },
+          "retry_call": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "截断时可直接重试的工具与参数"
+          },
+          "mcp_truncated": {
+            "type": "boolean"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "data_omitted": {
+            "type": "boolean"
+          },
+          "mcp_truncation": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mcp_truncation_note": {
+            "type": "string"
+          },
+          "mcp_budget_bytes": {
+            "type": "integer"
+          },
+          "mcp_original_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_size_bytes": {
+            "type": "integer"
+          },
+          "mcp_truncation_hint": {
+            "type": "string"
           },
           "data": {
             "type": "object",
@@ -3248,8 +4362,14 @@
               "string",
               "null"
             ]
+          },
+          "query": {
+            "description": "query（工具业务字段，详见工具说明）"
           }
         },
+        "required": [
+          "response_meta"
+        ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
     }
