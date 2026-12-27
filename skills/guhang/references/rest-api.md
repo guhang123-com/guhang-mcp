@@ -99,7 +99,7 @@
 | GET | `/v1/stream/events` | `read:news+read:l1` | SSE 事件流（news/openwin/limit_seal/limit_open/limit_reseal/surge） |
 | GET | `/v1/packs/review` | `read:market+read:l1+read:news` | 【场景包】每日复盘：市场+涨停梯队+题材+龙虎榜+资金流+日历，一次拿全 |
 | GET | `/v1/packs/limit-ladder` | `read:market+read:l1` | 【场景包】连板梯队：分层/晋级率/昨日涨停溢价/涨停原因；compact=true 仅核心字段；sections= 按 data 顶层键过滤并返回 available_sections/sections_meta |
-| GET | `/v1/packs/portfolio` | `read:market+read:l1+read:news` | 场景包·组合持仓批量：codes=600519,000001,date=YYYYMMDD,news_hours=24 一次返回多只股票行情/公告/相关新闻/事件（MCP 工具 get_stock_brief(symbols=...)：多只≤20 分批、默认 compact=true；REST codes≤100）；compact=true 紧凑字段（默认 news≤1、公告≤3、事件≤2、去 snippet/digest、默认仅标题匹配新闻），支持 max_news/max_announcements/max_events/omit_snippet/news_min_importance/news_title_only=1 控制体积与噪音；sections= 按 data 顶层键过滤；推荐 16KB 组合 compact=true&max_news=2&news_min_importance=1&news_title_only=1 |
+| GET | `/v1/packs/portfolio` | `read:market+read:l1+read:news` | 场景包·组合持仓批量：codes=600519,000001,date=YYYYMMDD,news_hours=24 一次返回多只股票行情/公告/相关新闻/事件（MCP 工具 get_stock_brief(symbols=...)：多只≤20 分批、默认 compact=true；REST codes≤100）；compact=true 紧凑字段（默认 news≤1、公告≤3、事件≤2、去 snippet/digest、默认仅标题匹配新闻），支持 max_news/max_announcements/max_events/omit_snippet/news_min_importance/news_title_only=1 控制体积与噪音；sections= 按 data 顶层键过滤；推荐 8KB 组合 compact=true&max_news=2&news_min_importance=1&news_title_only=1 |
 | GET | `/v1/packs/stock/{code}` | `read:market+read:l1+read:f10+read:news` | 【场景包】个股一页纸：行情/估值/涨跌停价/概念/F10/财报/新闻 |
 | GET | `/v1/packs/morning` | `read:market+read:l1+read:news` | 【场景包】盘前竞价数据摘要：昨日涨停股列表+竞价首帧+隔夜新闻+日历 |
 | GET | `/v1/packs/theme` | `read:market` | 【场景包】题材统计：题材涨幅与涨停家数排行/成分股统计；compact=true（MCP 默认）精简列表；sections= 按 data 顶层键过滤 |
@@ -112,7 +112,7 @@
 | GET | `/v1/features/theme` | `read:market` | 题材/行业联动统计 |
 | GET | `/v1/features/sentiment` | `read:l1` | 情绪日序列与最新盘中近似值 |
 | GET | `/v1/features/events` | `read:l1` | 盘中特征事件时间线（长期保留；after_id 游标） |
-| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、brief=true 紧凑视图（top≤3/events≤10/自选≤5/曲线裁剪，约 6-7KB，适配 16KB 工具返回）；统一信封含 basis/warnings/micro_quality/snapshot_id |
+| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、brief=true 紧凑视图（top≤3/events≤10/自选≤5/曲线裁剪，约 6-7KB，适配 8KB 工具返回）；统一信封含 basis/warnings/micro_quality/snapshot_id |
 | GET | `/v1/micro/stock/{code}` | `read:market+read:l1` | 个股当日微观：最新价/涨跌幅/振幅/回撤/VWAP 偏离、1m/5m 涨速、盘中量能脉冲、一档盘口不平衡、封板状态、竞价、事件与分钟 bar（detail=brief\|full） |
 | GET | `/v1/micro/board/{board}` | `read:market+read:l1` | 行业/题材当日微观：881 开头行业、885/886 开头题材；返回板块等权涨幅/涨速/涨停家数/成交额与成分股榜（sort=pct\|speed_1m\|speed_5m\|amount\|sealed_up） |
 | GET | `/v1/packs/intraday` | `read:market+read:l1` | 【场景包】盘中实时特征摘要（情绪+涨停池+事件+题材） |
