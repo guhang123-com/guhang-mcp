@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.10",
+  "version": "0.19.11",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -306,7 +306,8 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "table"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -600,7 +601,10 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "source",
+          "status",
+          "content"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -627,7 +631,17 @@
           },
           "sections": {
             "default": "",
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "market",
+              "limits",
+              "themes",
+              "indices",
+              "lhb",
+              "moneyflow_top",
+              "calendar"
+            ],
+            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
           }
         },
         "type": "object"
@@ -873,7 +887,10 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "pack",
+          "date",
+          "data"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -925,7 +942,12 @@
           },
           "sections": {
             "default": "",
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "live",
+              "sentiment"
+            ],
+            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
           }
         },
         "type": "object"
@@ -1159,7 +1181,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "pack",
+          "data"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -1192,7 +1216,20 @@
           },
           "sections": {
             "default": "",
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "summary",
+              "ups",
+              "broken",
+              "downs",
+              "ladder",
+              "ladder_groups",
+              "promotion",
+              "yesterday_premium",
+              "live",
+              "intraday"
+            ],
+            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
           }
         },
         "type": "object"
@@ -1429,7 +1466,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "pack",
+          "data"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -1704,7 +1743,10 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "rows",
+          "count",
+          "missing"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -1721,7 +1763,13 @@
         "properties": {
           "sections": {
             "default": "",
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "usage",
+              "quality",
+              "freshness"
+            ],
+            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
           }
         },
         "type": "object"
@@ -2003,7 +2051,10 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "ok",
+          "service",
+          "version"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -2328,7 +2379,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "slug",
+          "files"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -2360,7 +2413,23 @@
           },
           "sections": {
             "default": "",
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "quote",
+              "valuation",
+              "f10",
+              "financials",
+              "shareholders",
+              "news",
+              "announcements",
+              "micro",
+              "stocks",
+              "counts",
+              "missing",
+              "market_state",
+              "pagination"
+            ],
+            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
           },
           "limit": {
             "default": 20,
@@ -2612,7 +2681,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "pack",
+          "data"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -2904,7 +2975,10 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "goal",
+          "matched",
+          "task_routes"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -3214,7 +3288,11 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "table",
+          "columns",
+          "rows",
+          "count"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -3500,7 +3578,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "rows",
+          "total"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -3811,7 +3891,10 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "results",
+          "count",
+          "has_more"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -4115,7 +4198,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "target",
+          "results"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
@@ -4383,7 +4468,9 @@
           }
         },
         "required": [
-          "response_meta"
+          "response_meta",
+          "rows",
+          "count"
         ],
         "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
       }
