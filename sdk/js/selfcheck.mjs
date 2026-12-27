@@ -152,7 +152,7 @@ const server = http.createServer((req, res) => {
       upgrade: { reason: "rate_limited", current_tier: "free", plan_needed: "pro" },
       param: "date",
       allowed: ["YYYYMMDD"],
-      suggested_tool: "get_market",
+      suggested_tool: "query_market",
       details: { field: "date" },
     }));
     return;
@@ -207,8 +207,8 @@ try {
   assert.ok(err.docUrl.includes("agent-guide"));
   assert.equal(err.param, "date");
   assert.deepEqual(err.allowed, ["YYYYMMDD"]);
-  assert.equal(err.suggestedTool, "get_market");
-  assert.equal(err.suggested_tool, "get_market");
+  assert.equal(err.suggestedTool, "query_market");
+  assert.equal(err.suggested_tool, "query_market");
   assert.deepEqual(err.details, { field: "date" });
 
   // POST must not be retried automatically even with retries=3.

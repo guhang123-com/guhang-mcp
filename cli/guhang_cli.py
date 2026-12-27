@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""guhang public CLI (stdlib only): auth/doctor/query/quote/bars/pack/dataset/sse/skill/webhook.
+"""guhang public CLI (stdlib only): auth/doctor/query/quote/bars/screen/pack/
+dataset/sse/skill/webhook/snapshot/completion.
 
 Exit codes: 0 ok, 1 API error, 2 usage/config error, 3 network error.
 Config: ~/.guhang/config.json (token/server); env GUHANG_TOKEN / GUHANG_SERVER override.
@@ -19,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.18.0"
+CLI_VERSION = "0.19.2"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",

@@ -18,8 +18,10 @@
 | `query_timeout` | 504 | query_market 查询超过 5s statement_timeout | 缩小 date/code 范围、降低 limit，或改用 /v1/day\|/v1/quote\|/v1/limit 等专用端点 |
 | `internal_error` | 500 | 平台内部异常（会带 request_id） | 稍后重试并保留 request_id 反馈给管理员；先查 /v1/status |
 | `consent_required` | 400 | 注册/验证未同意协议或 policy_version 不匹配 | 先 GET /v1/register/policy 取 consent_version，再传 agree=true 与 policy_version=consent_version |
-| `password_invalid/password_weak` | 400 | 注册密码格式/长度/强度不符合要求 | 设置 8–64 位且同时包含字母和数字的密码，且不要与手机号相同 |
-| `code_invalid/code_expired` | 400 | 短信验证码错误、不存在、已使用或已过期（5 分钟有效） | 重新 POST /v1/register/send-code 获取新验证码（同号 60 秒 1 次） |
+| `password_invalid` | 400 | 密码参数类型不合法（非字符串等）；长度/强度不符见 password_weak | 密码需为 8–64 位字符串且同时包含字母和数字，且不要与手机号相同 |
+| `password_weak` | 400 | 密码强度不足（常见弱密码或包含手机号） | 使用 8–64 位含字母和数字的密码，避免与手机号相同或被常见弱密码命中 |
+| `code_invalid` | 400 | 短信验证码错误、不存在或已使用 | 重新 POST /v1/register/send-code 获取新验证码（5 分钟有效） |
+| `code_expired` | 400 | 短信验证码已过期（5 分钟有效） | 重新 POST /v1/register/send-code 获取新验证码（同号 60 秒 1 次） |
 | `account_exists` | 409 | 该手机号已注册 | 请到 /me 使用密码登录，或通过忘记密码用手机号验证码重置密码 |
 | `sms_cooldown` | 429 | 验证码发送过于频繁或达到手机号/IP/全局日上限 | 读取 Retry-After 后再试；同号 60 秒 1 次、每日 5 次，同 IP 每日 20 次 |
 | `sms_not_configured` | 503 | 短信服务未配置或暂不可用 | 改用邮件联系 709041365@qq.com 或稍后重试 |
@@ -30,14 +32,8 @@
 | `bad_phone` | 400 | 手机号格式不正确 | 填写 11 位中国大陆手机号（如 13800138000） |
 | `csrf_invalid` | 403 | 跨站请求或缺少 CSRF 令牌 | 从官网同源页面提交；不要从第三方页面直接 POST |
 | `invalid_params` | 400 | 参数缺失/类型不符/枚举或边界不合法（MCP 返回 JSON-RPC -32602 或 isError 信封） | 按 hint 的 param/allowed 修正；查看 tools/list inputSchema 或 /v1/openapi.json |
-| `bad_token` | 401 | Bearer Key 不存在/格式错误/已失效 | 确认复制完整 ghk_ 开头的 Key；丢失请在 /me 重新复制或轮换 |
-| `token_expired` | 401 | API Key 超过有效期或被停用 | 在 /me 查看 Key 状态并轮换；账号绑定 Key 可自助管理 |
 | `account_required` | 403 | 该操作需要账号绑定的 API Key（如 Webhook 自助管理） | 在 /me 登录后复制账号绑定的 Key；独立 Key 不支持该操作 |
-| `upgrade_required` | 403 | 当前套餐/额度不支持该能力（如 Free 的 SSE/Webhook/深历史） | 查看 /pricing 或调用 /v1/plans 了解可用套餐，可由 /pricing#lead 提交升级意向 |
-| `tool_not_loaded` | 409 | MCP 调用已授权但被当前会话 toolset 隐藏的工具 | 带 ?toolset=all 或所需分组重新 initialize 绑定会话，或每次请求带 ?toolset=；也可用 rest_fallback REST 端点 |
-| `webhook_not_found` | 404 | Webhook id 不存在或不属于当前账号 | 先 GET /v1/webhooks 查看本账号订阅 id |
-| `webhook_limit` | 429 | 账号 Webhook 数量达套餐上限（或套餐 webhook_max=0） | 删除旧订阅或升级套餐（/pricing）；webhook_max=0 时先查看 /v1/plans |
-| `skill_not_found` | 404 | SkillHub slug/version 不存在或不可见 | 先 search_skills 或 GET /v1/skills/index.json 查询可用 slug 与版本 |
+| `tool_not_loaded` | 409 | 旧客户端缓存了旧版 tools/list，调用了 v0.19 已移除的工具 | 重连/刷新 MCP 会话拉取 15 个新工具；或按 rest_fallback 改用 REST/CLI 入口 |
 | `trial_disabled` | 503 | Agent 自助试用当前关闭（灰度维护） | 稍后再试，或让用户访问 /me#register 用手机号注册领取首 30 天 Pro |
 | `trial_rate_limited` | 429 | Agent 试用 Key 发放/查询过于频繁（单 IP、网段、UA 或全局每日上限） | 读取 Retry-After 后重试；单 IP 每日限领，可直接让用户手机号注册 |
 | `trial_expired` | 410 | Agent 试用 Key 或认领码已过期（默认 72 小时） | 让 Agent 重新 POST /v1/trial/register 发起，或直接注册领取首 30 天 Pro |
@@ -46,3 +42,32 @@
 | `claim_rate_limited` | 429 | 认领码尝试过多（5 次锁 10 分钟）或认领接口调用过于频繁 | 等待 Retry-After 后重试；确认认领码来自 Agent 的 /v1/trial/register 响应 |
 | `session_required` | 401 | 需要登录 Cookie Session 的账号接口（如 /v1/claim/redeem、/v1/account/*）未登录或会话过期 | 先到 /me 登录；认领试用可打开 /claim 用手机号注册/登录 |
 | `unavailable` | 503 | 服务启动中、数据库连接池暂不可用或依赖异常 | 读取 Retry-After 后重试；查看 /v1/status 与 /readyz |
+| `account_disabled` | 403 | 账号已被停用 | 通过邮箱 709041365@qq.com 联系管理员处理 |
+| `account_locked` | 429 | 密码连续错误导致账号临时锁定 | 等待 Retry-After 后重试，或使用短信验证码重置密码 |
+| `invalid_credentials` | 401 | 手机号或密码错误 | 核对手机号与密码；忘记密码可用短信验证码重置 |
+| `wrong_password` | 403 | 当前密码不正确 | 核对当前密码后重试 |
+| `login_rate_limited` | 429 | 登录/验证请求过于频繁 | 读取 Retry-After 后重试 |
+| `key_limit_reached` | 409 | 账号 API Key 数量达到上限 | 删除不用的 Key 或升级套餐增加上限 |
+| `last_key_active` | 409 | 尝试停用/删除唯一可用 Key | 先创建一个新 Key 再停用旧 Key |
+| `key_not_found` | 404 | Key 不存在或不属于当前账号 | 在 /me 刷新 Key 列表后重试 |
+| `label_invalid` | 400 | Key 标签为空或包含非法内容 | 标签长度 1–40 字符，避免控制字符 |
+| `sms_phone_limit` | 429 | 同一手机号当日短信验证码次数达上限 | 明天再试或联系 709041365@qq.com |
+| `sms_ip_limit` | 429 | 同一网络当日短信验证码次数过多 | 明天再试或更换网络 |
+| `sms_global_limit` | 429 | 平台当日短信发送总量达上限 | 明天再试或联系 709041365@qq.com |
+| `sms_send_failed` | 502 | 短信通道发送失败 | 稍后重试；持续失败请邮件联系 |
+| `code_attempts_exceeded` | 429 | 同一验证码错误次数过多 | 重新获取短信验证码后再试 |
+| `feedback_rate_limited` | 429 | 同一 Key 每日反馈数量达上限 | 合并重复反馈，明日再试 |
+| `lead_rate_limited` | 429 | 升级线索提交过于频繁 | 稍后再试，或直接邮件联系 709041365@qq.com |
+| `key_not_recoverable` | 409 | 旧格式 Key 无法恢复明文（仅支持重新复制/轮换） | 在 /me 轮换该 Key 并更新客户端配置 |
+| `key_op_rate_limited` | 429 | Key 管理操作过于频繁 | 读取 Retry-After 后重试 |
+| `reveal_rate_limited` | 429 | Key 明文查看过于频繁 | 读取 Retry-After 后重试 |
+| `key_admin_disabled` | 403 | Key 被管理员停用 | 联系 709041365@qq.com 或新建账号 Key |
+| `connect_unavailable` | 503 | 一键接入服务暂不可用 | 稍后重试，或到 /me 手动复制 Key 配置 |
+| `connect_rate_limited` | 429 | 一键接入码发放过于频繁 | 读取 Retry-After 后重试 |
+| `connect_code_invalid` | 400 | 一键接入码无效、已使用或已过期（部分场景冲突返回 409） | 在 /me 重新生成接入提示并重新读取 /v1/connect/bootstrap |
+| `http_error` | 500 | MCP/网关通用错误（无更具体错误码时） | 读取 message/hint 与 request_id，稍后重试 |
+| `invite_code_failed` | 500 | 邀请码生成失败（系统内部异常） | 稍后重试或联系 709041365@qq.com；注册时无效邀请码不阻断注册 |
+| `invite_rate_limited` | 429 | 邀请绑定尝试过于频繁 | 稍后再试 |
+| `invite_not_found` | 404 | 邀请码不存在或已失效 | 向邀请人重新获取邀请码 |
+| `conflict` | 409 | 资源状态冲突（重复创建/状态不允许当前操作） | 刷新当前状态后重试 |
+| `gone` | 410 | 接口或资源已下线 | 查看 /v1/agent-guide.md 与 /changelog 获取替代入口 |

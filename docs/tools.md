@@ -1,73 +1,20 @@
-# 工具列表（68 个只读工具）
+# 工具列表（15 个只读工具）
 
 > 工具名称与描述以 `tools/list` 实时返回为准；所有工具只读，不提供交易、荐股或投资咨询。
-> 实时特征主入口：`get_task_routes` → `get_live_features` / `get_limit_live` / `get_intraday_brief`。
+> 任务入口：`get_task_routes` → `get_daily_review` / `get_limit_ladder` / `get_stock_brief` / `get_intraday_overview`。
 
-- **`catalog_tables`**（read:market）：列出数据表（market/l1/news）
-- **`describe_table`**（read:market）：表结构+语义口径+样例
-- **`query_market`**（read:market）：通用查询 market.* 表（支持 code/codes≤200 批量、日期区间、filter、fields 投影；有日期列时按日期 DESC+代码 ASC 稳定排序；has_more 返回 next_offset 与 HMAC 签名 next_cursor（受套餐历史窗口约束、累计≥1000 行计重查询）；stock_profiles 附 history_start/history_days/listing_days）
-- **`get_quote`**（read:l1）：实时最新快照（≤200 个代码；含 trade_date/is_stale/market_state/seal_amount；核心宽基与 883xxx 特色指数）
-- **`get_bars`**（read:l1）：L1 分钟 bar
-- **`get_day_state`**（read:l1）：每日个股状态
-- **`get_market`**（read:l1）：当日市场概览
-- **`get_rank`**（read:l1）：封单/压单/成交额榜
-- **`get_news`**（read:news）：新闻/快讯
-- **`get_calendar`**（read:news）：投资日历
-- **`get_f10`**（read:f10）：F10 文本
-- **`get_hot_rank`**（read:market）：热榜
-- **`get_sync_status`**（read:meta）：数据同步状态
-- **`get_freshness`**（read:meta）：数据新鲜度总览（含 post_close_sla 盘后 SLA（含行覆盖率校验）与 history_backfill 日线历史回补计划/进度/任务记录；sector_amt 可用范围与历史缺分钟日期）
-- **`get_agent_guide`**（any）：平台接入指南（Markdown）：无 section 返回概览+章节目录；按 section 分章读取，max_chars≤30000（默认 6000）
-- **`get_task_routes`**（any）：任务路由：按需求选场景包/工具/端点（goal 关键词过滤；默认 compact 摘要+分页 limit/offset，适配 16KB）
-- **`search_skills`**（any）：SkillHub 技能检索（公开技能 + 当前账号私有技能；按触发词/关键词/标签返回摘要、版本、所需工具、scope、execution_mode/has_scripts/file_count；先搜后用 get_skill）
-- **`get_skill`**（any）：加载 SkillHub 技能（slug/version/section/file/max_chars≤6000；返回正文切片、目录、files 清单、capability_check；file=references/xx.md 加载包内文本资源；云端不执行 scripts/）
-- **`publish_skill`**（any）：创建/更新并发布当前账号的 SkillHub 技能包（需账号绑定 Key；传 SKILL.md、可选 files 文本文件字典（references/x.md 等）与 visibility=private/public；包结构 SKILL.md + scripts/references/assets/examples；二进制文件请用 ZIP 接口/CLI；云端只保存不执行，脚本本地运行）
-- **`list_my_skills`**（any）：查看当前账号的 SkillHub 技能列表、状态与发布额度（需账号绑定 Key）
+- **`get_task_routes`**（any）：任务路由：按需求返回首选工具、first_call 与 REST/CLI 兜底；不确定入口先调本工具
+- **`get_selfcheck`**（any）：连接/权限/配额/版本与工具清单（默认 usage）；sections=usage,quality,freshness 可选
 - **`search_meta`**（any）：元数据搜索：按关键词找表/字段/口径（先搜后查）
-- **`search_content`**（any）：内容混合检索（新闻/公告/研报/F10/公共新闻；关键词+向量RRF；hybrid 可降级 lexical）
-- **`get_content_text`**（read:market）：获取公告/研报 PDF 抽取全文（url 或 doc_id）
-- **`get_my_usage`**（any）：我的配额/今日用量/重查询额度/有效工具清单/最近 5 条本人反馈（含 fixed_in_version）
-- **`get_selfcheck`**（any）：连接自检：数据库/语义层/权限/版本/升级链接
-- **`get_definitions`**（any）：平台口径定义列表
-- **`submit_feedback`**（any）：提交问题反馈/数据纠错/文档建议/功能需求（带 request_id/tool/category/message）
-- **`manage_webhooks`**（any）：Webhook 自助管理（账号绑定 API Key；受套餐 webhook_max 限制）：action=list/create/update/delete/test/rotate/deliveries；支持 events+codes 过滤、secret 仅创建/轮换返回一次、HTTPS+公网 DNS 校验与 HMAC 签名
-- **`get_limit_stats`**（read:market）：涨跌停/炸板/跌停/连板梯队/涨停原因（MCP 默认 compact=true、limit=5、parts=ups,broken,downs 适配 16KB；summary 为全量计数；parts=ups,broken,downs,ladder,reasons 可选块；fields 可投影 security_code,name,limit_times,first_time,open_times,reason 等）
-- **`get_limit_intraday`**（read:market）：分钟级封板快照（涨停/炸板/跌停/触板：price/bid1_v/bid1_price/ask1_v/ask1_price/seal_amount/limit_status/first_time/open_times；date+code 查询）
-- **`get_theme_members`**（read:market）：题材/概念历史成分（按日快照；board_code/board_type/security_code；当前自 2026-07-23 起累积）
-- **`get_moneyflow_boards`**（read:market）：板块资金流历史（行业/概念/地域；超大/大/中/小单分项；date 或日期区间批量）
-- **`get_breadth`**（read:market）：全市场宽度日序列（涨跌家数/涨跌停/封板率/MA5-60 占比/最高板/连板分布）
-- **`get_financials`**（read:market）：结构化财报（营收/净利/经营现金流/负债/ROE/同比，按报告期合并）
-- **`get_shareholders`**（read:market）：股东结构（股东户数/十大流通股东/十大股东/机构持股比例近似）
-- **`get_active_lhb_seats`**（read:market）：龙虎榜活跃席位聚合榜（近 N 日上榜次数/净买/偏好个股）
-- **`screen_market`**（read:market）：服务端条件筛选/因子扫描（官方日线+估值+涨跌停价/连板）：board/exclude_st/filter/sort/order/fields；filter 支持 pct_chg,turnover_rate,volume_ratio,pe_ttm,pb,total_mv,amount,limit_times,is_limit_up 等
-- **`get_lhb`**（read:market）：龙虎榜+机构营业部+席位聚合
-- **`get_auction`**（read:market）：盘前集合竞价数据
-- **`get_auction_snapshot`**（read:l1）：09:25 集合竞价首帧快照（l1 归档，回退 auction_daily）
-- **`get_theme`**（read:market）：题材/板块涨幅与涨停行业
-- **`get_openwin`**（read:l1）：开盘窗口涨跌家数/绿盘比例
-- **`get_mkt_amt`**（read:l1）：全市场分时成交额
-- **`get_sector_amt`**（read:l1）：行业分时累计成交额（行业分类2021 L1，元）
-- **`get_minutes`**（read:l1）：历史 1min/5min 分钟线（默认 limit=100；支持个股与 881/883/884/885/886 特色指数，如 883957/883957.CI）
-- **`get_data_quality`**（read:meta）：数据质量自检
-- **`get_lineage`**（read:meta）：数据血缘
-- **`get_daily_review`**（read:market+read:l1+read:news）：【场景包】每日复盘一次拿全
-- **`get_limit_ladder`**（read:market+read:l1）：【场景包】连板梯队/晋级率/溢价（默认 compact=true；支持 sections/available_sections）
-- **`get_stock_sheet`**（read:market+read:l1+read:f10+read:news）：【场景包】个股一页纸
-- **`get_morning_brief`**（read:market+read:l1+read:news）：【场景包】盘前竞价简报
-- **`get_theme_radar`**（read:market）：【场景包】题材雷达（默认 compact=true；支持 sections）
-- **`get_sector_pack`**（read:market+read:l1）：【场景包】行业/概念强度（默认 compact=true；支持 sections）
-- **`get_event_pack`**（read:market）：【场景包】公告/研报/预告事件流
-- **`get_lhb_seat`**（read:market）：龙虎榜席位画像（默认 compact=true；支持 sections）
-- **`get_portfolio_brief`**（read:market+read:l1+read:news）：【场景包】组合持仓批量（codes≤20 需分批；默认 compact=true，每页最多 min(10, limit) 只并返回 next_offset/next_codes；支持 sections/offset/max_news/max_announcements/max_events/omit_snippet/news_min_importance/news_title_only）
-- **`get_intraday_daily`**（read:l1）：当日/盘中 OHLCV 标准聚合（open=09:30 首根连续竞价 1min bar；codes≤200；limit≤500，limit>200 重查询）
-- **`get_intraday_events`**（read:l1）：盘中事件历史（封板/开板/回封/急拉；默认 limit=20，带 has_more）
-- **`get_live_features`**（read:l1）：【实时主入口】盘中实时特征概览：情绪+涨停池特征 Top+最近封/开/回封事件
-- **`get_limit_live`**（read:l1）：涨停池实时特征：首封时间/开板回封/封单额/封成比/回撤/同题材首封序位（compact=true 仅核心列）
-- **`get_sector_linkage`**（read:market）：题材/行业联动统计
-- **`get_sentiment_live`**（read:l1）：情绪特征日序列：涨停/炸板/跌停/封板率/最高板（含盘中近似）
-- **`get_feature_events`**（read:l1）：特征事件时间线：limit_seal/limit_open/limit_reseal/surge/drop/seal_tail/seal_fail 等事实事件（长期保留，after_id 游标）
-- **`get_intraday_brief`**（read:market+read:l1）：【场景包】盘中实时特征摘要：情绪+涨停池+事件+题材
-- **`get_micro_overview`**（read:market+read:l1）：【当日微观主入口】大盘+881 行业/885-886 题材+轮动快照+个股涨速榜+自选股+封板/尾盘/急拉急跌事件+成交额曲线；brief=true 紧凑视图适配 16KB 返回
-- **`get_micro_stock`**（read:market+read:l1）：个股当日微观：涨速/振幅/回撤/VWAP/量能脉冲/盘口不平衡/封板/竞价/事件
-- **`get_micro_board`**（read:market+read:l1）：行业(881)/题材(885/886)当日微观：等权涨幅/涨速/涨停家数/成交额与成分股榜
-- **`get_feature_dict`**（any）：实时特征字典：公式/单位/口径/局限/免费范围
+- **`describe_table`**（any）：表结构+中文口径+单位+3行样例；特殊 table=features/definitions 查看特征字典与平台口径
+- **`query_market`**（read:market）：通用查询 market.* 表（date/区间、code/codes≤200、filter、fields 投影、limit/offset/签名游标）
+- **`screen_market`**（read:market）：服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板）
+- **`get_daily_review`**（read:market+read:l1+read:news）：【复盘】市场/涨停/梯队/题材/龙虎榜/资金流/日历一次返回；sections 可按块裁剪
+- **`get_limit_ladder`**（read:market+read:l1）：【涨跌停】涨停/炸板/跌停/连板梯队/晋级率/溢价/原因；sections=live/intraday 追加实时池/分钟快照
+- **`get_stock_brief`**（read:market+read:l1+read:f10+read:news）：【个股/组合】1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观
+- **`get_intraday_overview`**（read:market+read:l1）：【盘中】大盘/行业/题材/轮动/个股涨速/自选/封板事件/成交额曲线；sections=live/sentiment 追加特征/情绪
+- **`get_quote`**（read:l1）：实时最新快照（≤200 个代码，含封板标记/封单额/市场状态）
+- **`search_content`**（any）：新闻/公告/研报/F10 混合检索（关键词+向量 RRF；返回 content_doc_id 供全文读取）
+- **`get_content_text`**（read:market）：公告/研报 PDF 抽取全文（url 或 doc_id）
+- **`search_skills`**（any）：SkillHub 技能检索（公开技能 + 当前账号私有技能）
+- **`get_skill`**（any）：加载 SkillHub 技能正文/包内参考文件（云端不执行 scripts/）

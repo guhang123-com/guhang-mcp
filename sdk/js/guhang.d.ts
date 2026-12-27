@@ -197,6 +197,8 @@ export class GuhangClient {
   searchMeta(q: string, opts?: { schema?: string; target?: string; limit?: number }): Promise<any>;
   selfCheck(): Promise<any>;
   searchContent(q: string, opts?: { sources?: string; mode?: string; limit?: number; offset?: number; dateFrom?: string; dateTo?: string; code?: string }): Promise<any>;
+  contentAnnouncement(opts?: { url?: string; docId?: string; maxChars?: number; offset?: number }): Promise<any>;
+  contentResearch(opts?: { url?: string; docId?: string; maxChars?: number; offset?: number }): Promise<any>;
   dailyReview(date?: string, opts?: { compact?: boolean | null; sections?: string }): Promise<any>;
   dailyReview(opts: PackFilterOptions): Promise<any>;
   featureDict(): Promise<any>;
