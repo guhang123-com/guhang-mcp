@@ -112,7 +112,7 @@
 | GET | `/v1/features/theme` | `read:market` | 题材/行业联动统计 |
 | GET | `/v1/features/sentiment` | `read:l1` | 情绪日序列与最新盘中近似值 |
 | GET | `/v1/features/events` | `read:l1` | 盘中特征事件时间线（长期保留；after_id 游标） |
-| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、brief=true 紧凑视图（top 按请求≤10、事件最新 5 条并带 has_more/returned、自选按请求≤20、曲线裁剪；Free 限 top≤3/events≤10）；MCP 等价参数 compact=true；统一信封含 basis/warnings/micro_quality/snapshot_id |
+| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、brief=true 紧凑视图（top 按请求≤10、事件最新 5 条并带 has_more/returned、自选最多 3 只（min(top,3)）、曲线裁剪；Free 限 top≤3/events≤10）；MCP 等价参数 compact=true；统一信封含 basis/warnings/micro_quality/snapshot_id |
 | GET | `/v1/micro/stock/{code}` | `read:market+read:l1` | 个股当日微观：最新价/涨跌幅/振幅/回撤/VWAP 偏离、1m/5m 涨速、盘中量能脉冲、一档盘口不平衡、封板状态、竞价、事件与分钟 bar（detail=brief\|full） |
 | GET | `/v1/micro/board/{board}` | `read:market+read:l1` | 行业/题材当日微观：881 开头行业、885/886 开头题材；返回板块等权涨幅/涨速/涨停家数/成交额与成分股榜（sort=pct\|speed_1m\|speed_5m\|amount\|sealed_up） |
 | GET | `/v1/packs/intraday` | `read:market+read:l1` | 【场景包】盘中实时特征摘要（情绪+涨停池+事件+题材） |

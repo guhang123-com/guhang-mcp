@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.6",
+  "version": "0.19.8",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -870,12 +870,6 @@
           },
           "snapshot_note": {
             "description": "snapshot_note（工具业务字段，详见工具说明）"
-          },
-          "available_sections": {
-            "description": "available_sections（工具业务字段，详见工具说明）"
-          },
-          "sections": {
-            "description": "sections（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -1160,14 +1154,11 @@
           "pack": {
             "description": "pack（工具业务字段，详见工具说明）"
           },
-          "sections": {
-            "description": "sections（工具业务字段，详见工具说明）"
-          },
           "micro_quality": {
             "description": "micro_quality（工具业务字段，详见工具说明）"
           },
-          "available_sections": {
-            "description": "available_sections（工具业务字段，详见工具说明）"
+          "quality_scope_note": {
+            "description": "quality_scope_note（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -1433,14 +1424,11 @@
           "pack": {
             "description": "pack（工具业务字段，详见工具说明）"
           },
-          "sections": {
-            "description": "sections（工具业务字段，详见工具说明）"
-          },
           "compact_note": {
             "description": "compact_note（工具业务字段，详见工具说明）"
           },
-          "available_sections": {
-            "description": "available_sections（工具业务字段，详见工具说明）"
+          "quality_scope_note": {
+            "description": "quality_scope_note（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -1707,33 +1695,6 @@
           },
           "as_of": {
             "description": "as_of（工具业务字段，详见工具说明）"
-          },
-          "sealed_up": {
-            "description": "sealed_up（工具业务字段，详见工具说明）"
-          },
-          "sealed_dn": {
-            "description": "sealed_dn（工具业务字段，详见工具说明）"
-          },
-          "up_limit": {
-            "description": "up_limit（工具业务字段，详见工具说明）"
-          },
-          "down_limit": {
-            "description": "down_limit（工具业务字段，详见工具说明）"
-          },
-          "limit_status": {
-            "description": "limit_status（工具业务字段，详见工具说明）"
-          },
-          "seal_amount": {
-            "description": "seal_amount（工具业务字段，详见工具说明）"
-          },
-          "seal_amount_source": {
-            "description": "seal_amount_source（工具业务字段，详见工具说明）"
-          },
-          "trade_date": {
-            "description": "trade_date（工具业务字段，详见工具说明）"
-          },
-          "is_stale": {
-            "description": "is_stale（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -2317,6 +2278,18 @@
           "files": {
             "description": "files（工具业务字段，详见工具说明）"
           },
+          "files_total": {
+            "description": "files_total（工具业务字段，详见工具说明）"
+          },
+          "files_returned": {
+            "description": "files_returned（工具业务字段，详见工具说明）"
+          },
+          "files_has_more": {
+            "description": "files_has_more（工具业务字段，详见工具说明）"
+          },
+          "files_truncated": {
+            "description": "files_truncated（工具业务字段，详见工具说明）"
+          },
           "file": {
             "description": "file（工具业务字段，详见工具说明）"
           },
@@ -2619,14 +2592,11 @@
           "pack": {
             "description": "pack（工具业务字段，详见工具说明）"
           },
-          "sections": {
-            "description": "sections（工具业务字段，详见工具说明）"
-          },
           "compact_note": {
             "description": "compact_note（工具业务字段，详见工具说明）"
           },
-          "available_sections": {
-            "description": "available_sections（工具业务字段，详见工具说明）"
+          "quality_scope_note": {
+            "description": "quality_scope_note（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -3513,17 +3483,8 @@
               "null"
             ]
           },
-          "filters": {
-            "description": "filters（工具业务字段，详见工具说明）"
-          },
-          "sort": {
-            "description": "sort（工具业务字段，详见工具说明）"
-          },
-          "order": {
-            "description": "order（工具业务字段，详见工具说明）"
-          },
-          "fields": {
-            "description": "fields（工具业务字段，详见工具说明）"
+          "screen": {
+            "description": "screen（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -3835,9 +3796,6 @@
           },
           "embedding": {
             "description": "embedding（工具业务字段，详见工具说明）"
-          },
-          "index_coverage": {
-            "description": "index_coverage（工具业务字段，详见工具说明）"
           }
         },
         "required": [
