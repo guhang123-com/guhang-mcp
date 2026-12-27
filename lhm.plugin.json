@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.5",
+  "version": "0.19.6",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -1699,8 +1699,41 @@
           "missing": {
             "description": "missing（工具业务字段，详见工具说明）"
           },
-          "special_note": {
-            "description": "special_note（工具业务字段，详见工具说明）"
+          "special_index_note": {
+            "description": "special_index_note（工具业务字段，详见工具说明）"
+          },
+          "market_state": {
+            "description": "market_state（工具业务字段，详见工具说明）"
+          },
+          "as_of": {
+            "description": "as_of（工具业务字段，详见工具说明）"
+          },
+          "sealed_up": {
+            "description": "sealed_up（工具业务字段，详见工具说明）"
+          },
+          "sealed_dn": {
+            "description": "sealed_dn（工具业务字段，详见工具说明）"
+          },
+          "up_limit": {
+            "description": "up_limit（工具业务字段，详见工具说明）"
+          },
+          "down_limit": {
+            "description": "down_limit（工具业务字段，详见工具说明）"
+          },
+          "limit_status": {
+            "description": "limit_status（工具业务字段，详见工具说明）"
+          },
+          "seal_amount": {
+            "description": "seal_amount（工具业务字段，详见工具说明）"
+          },
+          "seal_amount_source": {
+            "description": "seal_amount_source（工具业务字段，详见工具说明）"
+          },
+          "trade_date": {
+            "description": "trade_date（工具业务字段，详见工具说明）"
+          },
+          "is_stale": {
+            "description": "is_stale（工具业务字段，详见工具说明）"
           }
         },
         "required": [
@@ -2609,7 +2642,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "任务路由：按 goal 关键词返回推荐入口（first_call/needs_args/example_args、primary_tool、primary_endpoint、fallback、rest_fallback、scope、notes）；不确定先调哪个工具时先调本工具。goal 为空按分页返回全部路由（默认 limit=5，可传 limit=30）。",
+      "description": "任务路由：按 goal 关键词返回推荐入口（first_call/needs_args/example_args、primary_tool、primary_endpoint、fallback、rest_fallback、scope、notes）；不确定先调哪个工具时先调本工具。goal 为空按分页返回全部路由（默认 limit=5，可传 limit=100；include_policy=true 且 goal 为空时每页最多 2 条）。",
       "inputSchema": {
         "properties": {
           "goal": {
@@ -3782,17 +3815,26 @@
               "null"
             ]
           },
-          "query": {
-            "description": "query（工具业务字段，详见工具说明）"
+          "mode": {
+            "description": "mode（工具业务字段，详见工具说明）"
           },
           "mode_used": {
             "description": "mode_used（工具业务字段，详见工具说明）"
           },
-          "embedding_available": {
-            "description": "embedding_available（工具业务字段，详见工具说明）"
+          "filters": {
+            "description": "filters（工具业务字段，详见工具说明）"
+          },
+          "sources": {
+            "description": "sources（工具业务字段，详见工具说明）"
+          },
+          "sources_available": {
+            "description": "sources_available（工具业务字段，详见工具说明）"
           },
           "results": {
             "description": "results（工具业务字段，详见工具说明）"
+          },
+          "embedding": {
+            "description": "embedding（工具业务字段，详见工具说明）"
           },
           "index_coverage": {
             "description": "index_coverage（工具业务字段，详见工具说明）"
@@ -4097,6 +4139,9 @@
           },
           "next_steps": {
             "description": "next_steps（工具业务字段，详见工具说明）"
+          },
+          "returned": {
+            "description": "returned（工具业务字段，详见工具说明）"
           }
         },
         "required": [
