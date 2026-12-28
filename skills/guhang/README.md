@@ -1,4 +1,4 @@
-# guhang Agent Skill (0.19.21)
+# guhang Agent Skill (0.19.22)
 
 Download the skill zip, unzip to `~/.agents/skills` (creates `guhang/`), enter the `guhang/` directory and run `python scripts/guhang_skill.py check`.
 Self-check: `python scripts/guhang_skill.py check`.
