@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.20"
+CLI_VERSION = "0.19.21"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -658,16 +658,33 @@ def cmd_completion(args) -> int:
     return 0
 
 
+_ARGPARSE_JSON = False
+
+
+class _CliArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        if _ARGPARSE_JSON:
+            print(json.dumps({
+                "error": message,
+                "code": "usage",
+                "status": None,
+                "exit_code": 2,
+                "hint": "命令行参数错误；运行 guhang <command> --help 查看用法",
+            }, ensure_ascii=False))
+            raise SystemExit(2)
+        super().error(message)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="guhang", description="guhang public CLI (stdlib only)")
+    ap = _CliArgumentParser(prog="guhang", description="guhang public CLI (stdlib only)")
     ap.add_argument("--version", action="version", version=f"guhang-cli {CLI_VERSION}")
     ap.add_argument("--server", default=None, help="server URL (default env GUHANG_SERVER/config)")
     ap.add_argument("--token", default=None, help="API key (default env GUHANG_TOKEN/config)")
     ap.add_argument("--json", action="store_true", help="compact JSON output")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = ap.add_subparsers(dest="cmd", required=True, parser_class=_CliArgumentParser)
 
     p = sub.add_parser("auth", help="save/show/clear local token config (subcommands: set|status|clear)")
-    asub = p.add_subparsers(dest="auth_cmd", required=True)
+    asub = p.add_subparsers(dest="auth_cmd", required=True, parser_class=_CliArgumentParser)
     a = asub.add_parser("set")
     a.add_argument("--token", default=argparse.SUPPRESS)
     a.add_argument("--server", default=argparse.SUPPRESS)
@@ -882,10 +899,18 @@ def _init_console() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global _ARGPARSE_JSON
     _init_console()
     ap = build_parser()
     raw = list(sys.argv[1:] if argv is None else argv)
-    args = ap.parse_args(_normalize_argv(raw))
+    _ARGPARSE_JSON = "--json" in raw
+    try:
+        args = ap.parse_args(_normalize_argv(raw))
+    except SystemExit as exc:
+        code = exc.code
+        return int(code) if isinstance(code, int) else 2
+    finally:
+        _ARGPARSE_JSON = False
     try:
         return int(args.func(args))
     except CliError as exc:
