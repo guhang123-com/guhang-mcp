@@ -28,15 +28,15 @@
 | `feature_locked` | 403 | 当前套餐未包含该能力（SSE/完整特征/批量导出/快照回放等） | 查看 /v1/register/policy 与 /pricing 了解 Lite/Pro/Power 能力 |
 | `too_many_streams` | 429 | SSE 并发连接数超过当前套餐上限 | 关闭空闲连接后重试；Free 不含 SSE，Pro 2 / Power 10 / 机构 30 |
 | `too_many_full_streams` | 429 | 全市场 /v1/stream/full 每账号全局并发超过 2 条 | 关闭多余 full 连接，改用 /v1/stream/events 或 /v1/stream/market 聚合流 |
-| `demo_rate_limited` | 429 | 匿名体验接口超过每 IP 12 次/分钟或 200 次/日 | 读取 Retry-After 后重试；手机号+验证码免密码注册即永久解锁 Starter 核心版（60 日历史、20 特征、SkillHub 私有/发布）；注册不赠送 Pro 提权，更高配额见 /pricing |
+| `demo_rate_limited` | 429 | 匿名体验接口超过每 IP 12 次/分钟或 200 次/日 | 读取 Retry-After 后重试；手机号+验证码免密码注册即永久解锁 Starter 核心版（60 日历史、20 特征、SkillHub 私有/发布）；更高配额见 /pricing |
 | `bad_phone` | 400 | 手机号格式不正确 | 填写 11 位中国大陆手机号（如 13800138000） |
 | `csrf_invalid` | 403 | 跨站请求或缺少 CSRF 令牌 | 从官网同源页面提交；不要从第三方页面直接 POST |
 | `invalid_params` | 400 | 参数缺失/类型不符/枚举或边界不合法（MCP 返回 JSON-RPC -32602 或 isError 信封） | 按 hint 的 param/allowed 修正；查看 tools/list inputSchema 或 /v1/openapi.json |
 | `account_required` | 403 | 该操作需要账号绑定的 API Key（如 Webhook 自助管理） | 在 /me 登录后复制账号绑定的 Key；独立 Key 不支持该操作 |
 | `tool_not_loaded` | 409 | 旧客户端缓存了旧版 tools/list，调用了 v0.19 已移除的工具 | 重连/刷新 MCP 会话拉取 15 个新工具；或按 rest_fallback 改用 REST/CLI 入口 |
-| `trial_disabled` | 503 | Agent 自助试用当前关闭（灰度维护） | 稍后再试，或让用户用手机号+验证码注册（免密码）永久获得 Starter 核心版与 SkillHub（不赠送 Pro 提权） |
+| `trial_disabled` | 503 | Agent 自助试用当前关闭（灰度维护） | 稍后再试，或让用户用手机号+验证码注册（免密码）永久获得 Starter 核心版与 SkillHub |
 | `trial_rate_limited` | 429 | Agent 试用 Key 发放/查询过于频繁（单 IP、网段、UA 或全局每日上限） | 读取 Retry-After 后重试；单 IP 每日限领，可直接让用户手机号注册 |
-| `trial_expired` | 410 | Agent 试用 Key 或认领码已过期（默认 72 小时） | 让 Agent 重新 POST /v1/trial/register 发起，或让用户用手机号+验证码注册（免密码）永久获得 Starter 核心版与 SkillHub（不赠送 Pro 提权） |
+| `trial_expired` | 410 | Agent 试用 Key 或认领码已过期（默认 72 小时） | 让 Agent 重新 POST /v1/trial/register 发起，或让用户用手机号+验证码注册（免密码）永久获得 Starter 核心版与 SkillHub |
 | `claim_code_invalid` | 400 | 认领码格式/内容无效或对应试用已失效 | 核对 Agent 给出的 8 位大写字母/数字认领码；不要重复尝试超过 5 次 |
 | `trial_claim_exists` | 409 | 该试用已被其他账号认领，或当前账号已认领过试用 | 同一手机号只能认领一个试用身份；如已认领请直接使用账号 Key |
 | `claim_rate_limited` | 429 | 认领码尝试过多（5 次锁 10 分钟）或认领接口调用过于频繁 | 等待 Retry-After 后重试；确认认领码来自 Agent 的 /v1/trial/register 响应 |

@@ -19,7 +19,7 @@
 | POST | `/v1/trial/register` | `public` | Agent 自助试用注册（匿名）：无需手机号/邮箱，一次调用返回 72h 试用 Key（ghk_trial_）、8 位认领码、claim_url 与可转述给用户的 relay_text；按 IP/网段/UA/全局限频 |
 | GET | `/v1/trial/status` | `read:*` | 查询当前试用 Key 状态：trial.hours_left/claimed、next_action、手机号免密注册引导与 Starter/SkillHub 权益；已绑定账号的 Key 返回 plan/trial 天数 |
 | GET | `/v1/claim/preview` | `public` | 认领页预览：?code=8 位认领码；返回 ok_need_auth/ok_ready/claimed_self/claimed_other/expired/invalid 及试用摘要（不泄露手机号） |
-| POST | `/v1/claim/redeem` | `session` | 登录用户认领 Agent 试用（需 Cookie Session + X-CSRF-Token）：合并试用 Key 到当前账号，永久解锁 Starter 核心版与 SkillHub（不赠送 Pro 提权；已有付费套餐保持不变） |
+| POST | `/v1/claim/redeem` | `session` | 登录用户认领 Agent 试用（需 Cookie Session + X-CSRF-Token）：合并试用 Key 到当前账号，永久解锁 Starter 核心版与 SkillHub（已有付费套餐保持不变） |
 | GET | `/v1/quote` | `read:l1` | 实时最新快照（≤200 个代码，含封板标记/seal_amount/trade_date/is_stale/market_state；核心宽基指数读 l1.index_snapshot；883xxx 特色指数按需盘中快照；非法代码忽略并列入 missing） |
 | GET | `/v1/global/quote` | `read:market` | 全球指数快照（DJI/IXIC/SPX/HSI/N225/KS11/XIN9 均支持盘中实时，多源批量优先自动切换；15秒内缓存复用 cached=true/cache_age_s，短暂异常时用10分钟内最近实时快照 source=intraday_cached/real_time=true，连续失败按 5-60 秒退避后重试；实时源均不可用且无缓存时回退 index_global 最近日线 source=eod/real_time=false，并附 live_cache 元信息；symbols 逗号分隔） |
 | GET | `/v1/bars` | `read:l1` | L1 分钟 bar（symbol 必填；mins=1/5/15/30/60/120，limit≤500 默认 60 取最近 N 根、无 offset；默认含 09:25 真实竞价 bar，排除 09:15-09:24/09:26-09:29 虚拟价，include_auction=true 含全部；历史 1/5min 可回退 /v1/minutes） |
@@ -74,7 +74,7 @@
 | GET | `/v1/feedback/{fid}` | `any` | 查询本人反馈处理进度（仅当前 Key/账号提交；返回 status=open\|triaged\|resolved\|wontfix、admin_note、resolved_at、消息摘要等） |
 | GET | `/v1/me/feedback` | `any` | 我的反馈列表（当前 Key/账号，可按 status 过滤，limit≤100/offset 分页） |
 | GET | `/v1/status` | `public` | 平台公开状态 |
-| GET | `/v1/register/policy` | `public` | 免费政策、永久 Starter 核心版（含 SkillHub）与短信注册状态（密码可选、免密码可注册；不赠送 Pro 提权；含 consent_version 用于 policy_version） |
+| GET | `/v1/register/policy` | `public` | 免费政策、永久 Starter 核心版（含 SkillHub）与短信注册状态（密码可选、免密码可注册；含 consent_version 用于 policy_version） |
 | POST | `/v1/register/send-code` | `public` | 发送注册短信验证码（公开；body 需 phone、agree=true、policy_version=consent_version；同号 60 秒 1 次、每日 5 次） |
 | POST | `/v1/register/verify` | `public` | 验证手机号注册并自动登录（公开；body 需 phone、code、agree=true、policy_version；password 可选；传 claim_code 时原地认领 Agent 试用 Key；无 claim_code 时创建默认 Key 但响应不返回明文 key（key_omitted=true，仅 prefix/masked，登录 /me 复制/显示）） |
 | GET | `/v1/demo/{quote,daily,minutes,market,intraday,micro,review}` | `public` | 匿名体验接口（免登录；每 IP 12 次/分钟、200 次/日；结果截断；按现状提供）；例：/v1/demo/quote?symbol=600519、/v1/demo/review（默认最近交易日；匿名仅近 3 个交易日，更早 date 返回 403）、/v1/demo/micro?symbols=600519,000001 |
