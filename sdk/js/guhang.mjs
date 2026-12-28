@@ -45,6 +45,16 @@ function joinCodes(v) {
   return Array.isArray(v) ? v.join(",") : v;
 }
 
+function requireText(v, method, param) {
+  if (typeof v !== "string" || !v.trim()) {
+    throw new GuhangError(0,
+      `${method}() requires a non-empty string for ${param}; got ${Object.prototype.toString.call(v)}`,
+      "bad_request",
+      `call ${method}("...") or pass an options object such as ${method}({ ${param}: "..." })`);
+  }
+  return v.trim();
+}
+
 function packFilters(compact, sections) {
   const p = {};
   if (compact !== null && compact !== undefined) p.compact = compact ? "true" : "false";
@@ -103,13 +113,19 @@ function headerMeta(resp) {
 }
 
 export class GuhangClient {
-  constructor({ server, token = "", fetchImpl = null, retries = 3, timeoutMs = 30000 } = {}) {
-    if (!server) throw new Error("server is required");
+  constructor(opts = {}) {
+    const o = (opts && typeof opts === "object") ? opts : {};
+    const server = o.server || o.baseUrl || o.base_url;
+    if (!server) {
+      throw new GuhangError(0,
+        "server/baseUrl is required (accepted: { server, baseUrl, base_url, token, fetchImpl, retries, timeoutMs })",
+        "bad_config", "new GuhangClient({ server: 'https://guhang123.com', token: 'ghk_...' })");
+    }
     this.server = String(server).replace(/\/+$/, "");
-    this.token = token;
-    this.fetchImpl = fetchImpl || ((...args) => fetch(...args));
-    this.retries = retries;
-    this.timeoutMs = timeoutMs;
+    this.token = o.token || "";
+    this.fetchImpl = o.fetchImpl || ((...args) => fetch(...args));
+    this.retries = o.retries ?? 3;
+    this.timeoutMs = o.timeoutMs ?? 30000;
   }
 
   async _raw(method, path, { params = {}, body = null, headers = {}, signal = null, timeoutMs = this.timeoutMs } = {}) {
@@ -502,6 +518,7 @@ export class GuhangClient {
   }
 
   describeTable(name) {
+    requireText(name, "describeTable", "name");
     return this.get(`/v1/meta/table/${encodeURIComponent(name)}`);
   }
 
@@ -532,8 +549,9 @@ export class GuhangClient {
   }
 
   bars(symbol, { mins = 1, date = "", limit = 60, includeAuction = false } = {}) {
+    const sym = requireText(symbol, "bars", "symbol");
     return this.get("/v1/bars", {
-      symbol, mins, date, limit, include_auction: includeAuction ? "true" : "",
+      symbol: sym, mins, date, limit, include_auction: includeAuction ? "true" : "",
     });
   }
 
@@ -555,10 +573,11 @@ export class GuhangClient {
   queryMarket(table, opts = {}) {
     let t = table;
     let o = opts || {};
-    if (table && typeof table === "object") {
+    if (table && typeof table === "object" && !Array.isArray(table)) {
       o = table;
       t = table.table || "";
     }
+    t = requireText(t, "queryMarket", "table");
     return this.get("/v1/query/market", {
       table: t,
       date: o.date ?? "",
@@ -657,7 +676,8 @@ export class GuhangClient {
   }
 
   minutes(symbol, { freq = "1min", date = "", limit = 100 } = {}) {
-    return this.get("/v1/minutes", { symbol, freq, date, limit });
+    const sym = requireText(symbol, "minutes", "symbol");
+    return this.get("/v1/minutes", { symbol: sym, freq, date, limit });
   }
 
   minutesStatus() {
@@ -681,7 +701,16 @@ export class GuhangClient {
   }
 
   searchMeta(q, { schema = "", target = "all", limit = 20 } = {}) {
-    return this.get("/v1/meta/search", { q, schema, target, limit });
+    let query = q;
+    let o = { schema, target, limit };
+    if (q && typeof q === "object" && !Array.isArray(q)) {
+      o = { ...q, ...o };
+      query = o.q ?? o.query ?? "";
+    }
+    query = requireText(query, "searchMeta", "q");
+    return this.get("/v1/meta/search", {
+      q: query, schema: o.schema ?? "", target: o.target ?? "all", limit: o.limit ?? 20,
+    });
   }
 
   selfCheck() {
@@ -690,8 +719,18 @@ export class GuhangClient {
 
   searchContent(q, { sources = "", mode = "hybrid", limit = 10, offset = 0,
     dateFrom = "", dateTo = "", code = "" } = {}) {
+    let query = q;
+    let o = { sources, mode, limit, offset, dateFrom, dateTo, code };
+    if (q && typeof q === "object" && !Array.isArray(q)) {
+      o = { ...q, ...o };
+      query = o.q ?? o.query ?? "";
+    }
+    query = requireText(query, "searchContent", "q");
     return this.get("/v1/search", {
-      q, sources, mode, limit, offset, date_from: dateFrom, date_to: dateTo, code,
+      q: query, sources: o.sources ?? "", mode: o.mode ?? "hybrid",
+      limit: o.limit ?? 10, offset: o.offset ?? 0,
+      date_from: o.dateFrom ?? o.date_from ?? "", date_to: o.dateTo ?? o.date_to ?? "",
+      code: o.code ?? "",
     });
   }
 
@@ -765,8 +804,14 @@ export class GuhangClient {
   }
 
   stockSheet(symbol, opts = {}) {
-    const o = opts || {};
-    return this.get(`/v1/packs/stock/${encodeURIComponent(symbol)}`,
+    let sym = symbol;
+    let o = opts || {};
+    if (symbol && typeof symbol === "object" && !Array.isArray(symbol)) {
+      o = symbol;
+      sym = o.symbol ?? o.code ?? "";
+    }
+    sym = requireText(sym, "stockSheet", "symbol");
+    return this.get(`/v1/packs/stock/${encodeURIComponent(sym)}`,
       packFilters(o.compact, o.sections));
   }
 
@@ -794,7 +839,8 @@ export class GuhangClient {
   }
 
   lhbSeat(seat, { days = 30 } = {}) {
-    return this.get("/v1/lhb/seat", { seat, days });
+    const s = requireText(seat, "lhbSeat", "seat");
+    return this.get("/v1/lhb/seat", { seat: s, days });
   }
 
   intradayEvents({ date = "", kind = "", limit = 20, offset = 0, beforeId = 0 } = {}) {
@@ -806,7 +852,36 @@ export class GuhangClient {
   }
 
   getSnapshot(snapshotId) {
-    return this.get(`/v1/snapshots/${encodeURIComponent(snapshotId)}`);
+    const sid = requireText(snapshotId, "getSnapshot", "snapshotId");
+    return this.get(`/v1/snapshots/${encodeURIComponent(sid)}`);
+  }
+
+  pack(name, opts = {}) {
+    const nm = String(name || "").trim().toLowerCase();
+    const o = (opts && typeof opts === "object") ? opts : {};
+    const map = {
+      review: () => this.dailyReview(o),
+      "limit-ladder": () => this.limitLadder(o),
+      ladder: () => this.limitLadder(o),
+      stock: () => this.stockSheet(o.symbol ?? o.code ?? "", o),
+      portfolio: () => this.portfolioBrief(o.codes ?? o.symbols ?? "", o),
+      morning: () => this.morningBrief(o),
+      theme: () => this.themeRadar(o),
+      sector: () => this.sectorPack(o),
+      events: () => this.eventPack(o),
+      micro: () => this.get("/v1/packs/micro", {
+        date: o.date ?? "", ...packFilters(o.compact, o.sections),
+        ...(o.limit !== undefined ? { limit: o.limit } : {}),
+      }),
+      intraday: () => this.intradayBrief(o.date ?? ""),
+    };
+    const fn = map[nm];
+    if (!fn) {
+      throw new GuhangError(0, `unknown pack: ${name}`,
+        "bad_request",
+        "available packs: review, limit-ladder, stock, portfolio, morning, theme, sector, events, micro, intraday");
+    }
+    return fn();
   }
 
   datasetIndex({ limit = 120 } = {}) {

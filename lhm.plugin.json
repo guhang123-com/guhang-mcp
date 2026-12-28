@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.15",
+  "version": "0.19.17",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -309,7 +309,7 @@
           "response_meta",
           "table"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -606,7 +606,7 @@
           "status",
           "content"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -884,7 +884,7 @@
           "date",
           "data"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -1174,7 +1174,7 @@
           "pack",
           "data"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -1448,7 +1448,7 @@
           "pack",
           "data"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -1726,7 +1726,7 @@
           "count",
           "missing"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -2030,7 +2030,7 @@
           "service",
           "version"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -2361,7 +2361,7 @@
           "slug",
           "files"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -2649,7 +2649,7 @@
           "pack",
           "data"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -2944,7 +2944,7 @@
           "matched",
           "task_routes"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -3258,7 +3258,7 @@
           "rows",
           "count"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -3546,7 +3546,7 @@
           "rows",
           "total"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -3860,7 +3860,7 @@
           "count",
           "has_more"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -4166,7 +4166,7 @@
           "target",
           "results"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     },
     {
@@ -4436,7 +4436,7 @@
           "rows",
           "count"
         ],
-        "description": "工具返回 JSON 对象（structuredContent 与 content[0].text 同内容）；通用字段见 properties；各行字段随工具语义，详见 /v1/agent-guide.md"
+        "description": "工具返回 JSON 对象；默认 response_mode=both（content[0].text 与 structuredContent 同内容）；response_mode=structured 时 text 为预览指针；超预算返回 mcp_truncated 并保留核心业务字段；详见 /v1/agent-guide.md"
       }
     }
   ],

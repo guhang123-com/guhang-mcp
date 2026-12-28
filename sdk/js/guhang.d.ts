@@ -1,5 +1,7 @@
 export interface GuhangClientOptions {
-  server: string;
+  server?: string;
+  baseUrl?: string;
+  base_url?: string;
   token?: string;
   fetchImpl?: typeof fetch;
   /** Retries for REST GET/HEAD requests (POST must opt in via opts.retry) and SSE reconnects. */
@@ -196,6 +198,7 @@ export class GuhangClient {
   taskRoutes(opts?: { goal?: string }): Promise<any>;
   searchMeta(q: string, opts?: { schema?: string; target?: string; limit?: number }): Promise<any>;
   selfCheck(): Promise<any>;
+  pack(name: string, opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
   searchContent(q: string, opts?: { sources?: string; mode?: string; limit?: number; offset?: number; dateFrom?: string; dateTo?: string; code?: string }): Promise<any>;
   contentAnnouncement(opts?: { url?: string; docId?: string; maxChars?: number; offset?: number }): Promise<any>;
   contentResearch(opts?: { url?: string; docId?: string; maxChars?: number; offset?: number }): Promise<any>;

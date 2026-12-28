@@ -69,5 +69,7 @@
 | `invite_code_failed` | 500 | 邀请码生成失败（系统内部异常） | 稍后重试或联系 709041365@qq.com；注册时无效邀请码不阻断注册 |
 | `invite_rate_limited` | 429 | 邀请绑定尝试过于频繁 | 稍后再试 |
 | `invite_not_found` | 404 | 邀请码不存在或已失效 | 向邀请人重新获取邀请码 |
+| `data_not_ready` | 409 | 该日期数据尚未生成/未到构建窗口（如 /v1/breadth 当日盘后尚未构建） | 稍后重试，或查看报错中的 available_range 改查已生成日期；非交易日换最近交易日 |
+| `budget_too_small` | 400 | MCP per-call budget_bytes 低于保留最小业务字段所需值 | 将 budget_bytes 提高到错误信封 min_budget 以上（2048..65536），或缩小查询范围/fields |
 | `conflict` | 409 | 资源状态冲突（重复创建/状态不允许当前操作） | 刷新当前状态后重试 |
 | `gone` | 410 | 接口或资源已下线 | 查看 /v1/agent-guide.md 与 /changelog 获取替代入口 |

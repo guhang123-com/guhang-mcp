@@ -48,8 +48,8 @@
 | GET | `/v1/webhooks/{wid}/deliveries` | `read:*` | Webhook 投递日志（当前账号；event/attempts/status/last_error/时间，limit/offset 分页；永久失败 next_try_at=null） |
 | POST | `/v1/webhooks/{wid}/deliveries/{did}/redeliver` | `read:*` | 重放一条 Webhook 投递记录（重新入队投递） |
 | POST | `/v1/webhooks/{wid}/rotate-secret` | `read:*` | 轮换 Webhook HMAC secret（新 secret 仅返回一次，旧 secret 立即失效） |
-| GET | `/v1/conformance` | `any` | 契约自检（认证/工具面/协议版本/structuredContent/预算/错误/阻塞端点可见性） |
-| GET | `/v1/estimate` | `any` | 调用前成本预估（估算行数/字节/普通或重查询配额档位，不访问业务数据） |
+| GET | `/v1/conformance` | `any` | 契约自检（认证/工具面/协议协商含 server/discover/structuredContent/预算/错误/阻塞端点/webhook worker/SSE poller；支持 ?section=&tool=&verbose=true 过滤） |
+| GET | `/v1/estimate` | `any` | 调用前成本预估（支持 endpoint= 或 tool=，感知 sections/compact/fields；返回 estimated_rows/estimated_bytes/estimated_tokens/配额档位；未知 endpoint 返回 404+suggested_endpoint） |
 | GET | `/v1/task-routes` | `public` | 任务路由表：按需求选场景包/工具/端点（goal 关键词过滤；无状态公开；支持 limit/offset 分页、compact 摘要、include_policy=false 省略决策表） |
 | GET | `/v1/meta/version` | `public` | 版本与更新感知：当前 version、min_skill_version、changelog_url、skill_url 与最新变更条目（结构化） |
 | GET | `/v1/meta/catalog` | `read:market\|l1\|news` | 表清单（含中文名/说明；schema=market\|l1\|news） |
@@ -116,7 +116,7 @@
 | GET | `/v1/features/theme` | `read:market` | 题材/行业联动统计 |
 | GET | `/v1/features/sentiment` | `read:l1` | 情绪日序列与最新盘中近似值 |
 | GET | `/v1/features/events` | `read:l1` | 盘中特征事件时间线（长期保留；after_id 游标） |
-| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、brief=true 紧凑视图（top 按请求≤10、事件最新 5 条并带 has_more/returned、自选最多 3 只（min(top,3)）、曲线裁剪；Free 限 top≤3/events≤10）；MCP 等价参数 compact=true；统一信封含 basis/warnings/micro_quality/snapshot_id |
+| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、compact=true\|brief=true 紧凑视图（两名为 REST 别名，服务端归一；top 按请求≤10、事件最新 5 条并带 has_more/returned、自选最多 3 只（min(top,3)）、曲线裁剪；Free 限 top≤3/events≤10）；MCP 等价参数 compact=true；统一信封含 basis/warnings/micro_quality/snapshot_id |
 | GET | `/v1/micro/stock/{code}` | `read:market+read:l1` | 个股当日微观：最新价/涨跌幅/振幅/回撤/VWAP 偏离、1m/5m 涨速、盘中量能脉冲、一档盘口不平衡、封板状态、竞价、事件与分钟 bar（detail=brief\|full） |
 | GET | `/v1/micro/board/{board}` | `read:market+read:l1` | 行业/题材当日微观：881 开头行业、885/886 开头题材；返回板块等权涨幅/涨速/涨停家数/成交额与成分股榜（sort=pct\|speed_1m\|speed_5m\|amount\|sealed_up） |
 | GET | `/v1/packs/intraday` | `read:market+read:l1` | 【场景包】盘中实时特征摘要（情绪+涨停池+事件+题材） |

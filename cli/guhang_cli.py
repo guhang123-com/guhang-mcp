@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.15"
+CLI_VERSION = "0.19.17"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -295,7 +295,10 @@ def cmd_pack(args) -> int:
         if name not in mapping:
             raise CliError(f"unknown pack: {name}", "usage", exit_code=2)
         path = "/v1/packs/" + mapping[name]
-    params = {"date": args.date, "compact": str(args.compact).lower() if args.compact is not None else None,
+    compact_val = args.compact if getattr(args, "compact", None) is not None \
+        else getattr(args, "brief", None)
+    params = {"date": args.date,
+              "compact": str(bool(compact_val)).lower() if compact_val is not None else None,
               "sections": args.sections, "limit": args.limit, "offset": args.offset,
               "codes": args.codes, "symbols": args.symbols}
     for item in args.param or []:
@@ -565,20 +568,42 @@ def cmd_webhook(args) -> int:
     return 0
 
 
+_COMPLETION_FLAGS = {
+    "auth": ["set", "status", "clear", "--token", "--server", "--json"],
+    "doctor": ["--verbose", "--json"],
+    "query": ["--date", "--code", "--codes", "--start-date", "--end-date", "--filter",
+              "--fields", "--limit", "--offset", "--json"],
+    "quote": ["--json"],
+    "bars": ["--mins", "--date", "--limit", "--include-auction", "--json"],
+    "screen": ["--date", "--filter", "--sort", "--fields", "--limit", "--offset", "--json"],
+    "pack": ["review", "limit-ladder", "stock", "morning", "theme", "sector", "events",
+             "portfolio", "micro", "--date", "--compact", "--brief", "--sections", "--json"],
+    "dataset": ["index", "daily", "eod", "--date", "--out", "--json"],
+    "sse": ["--path", "--query", "--seconds", "--reconnect", "--json"],
+    "skill": ["pack", "push", "pull", "install", "list", "--visibility", "--json"],
+    "webhook": ["list", "create", "update", "delete", "test", "deliveries", "validate", "--json"],
+    "snapshot": ["list", "get", "--pack", "--limit", "--offset", "--json"],
+    "completion": ["bash", "zsh", "powershell"],
+}
+
+
 def cmd_completion(args) -> int:
     shell = getattr(args, "shell_pos", None) or args.shell or "bash"
+    cmd = (getattr(args, "command_pos", None) or "").strip().lower()
+    words = _COMPLETION_FLAGS.get(cmd, COMMANDS) if cmd else COMMANDS
     if shell in ("bash", "zsh"):
-        lines = [f"# guhang {shell} completion (add to your shell profile)",
+        lines = [f"# guhang {shell} completion" + (f" for {cmd}" if cmd else "")
+                 + " (add to your shell profile)",
                  "_guhang_complete() {",
                  "  local cur=\"${COMP_WORDS[COMP_CWORD]}\"",
-                 f"  COMPREPLY=( $(compgen -W \"{' '.join(COMMANDS)}\" -- \"$cur\") )",
+                 f"  COMPREPLY=( $(compgen -W \"{' '.join(words)}\" -- \"$cur\") )",
                  "}",
                  "complete -F _guhang_complete guhang"]
         print("\n".join(lines))
     elif shell == "powershell":
         print("Register-ArgumentCompleter -Native -CommandName guhang -ScriptBlock {")
         print("  param($wordToComplete, $commandAst, $cursorPosition)")
-        print("  @('" + "','".join(COMMANDS) + "') | Where-Object { $_ -like \"$wordToComplete*\" }")
+        print("  @('" + "','".join(words) + "') | Where-Object { $_ -like \"$wordToComplete*\" }")
         print("}")
     else:
         raise CliError("shell must be bash|zsh|powershell", "usage", exit_code=2)
@@ -650,7 +675,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name")
     p.add_argument("--code", default="")
     p.add_argument("--date", default="")
-    p.add_argument("--compact", action=argparse.BooleanOptionalAction, default=None)
+    p.add_argument("--compact", action=argparse.BooleanOptionalAction, default=None,
+                   help="compact view (alias: --brief)")
+    p.add_argument("--brief", action=argparse.BooleanOptionalAction, default=None,
+                   help="alias of --compact (REST compact/brief are normalized)")
     p.add_argument("--sections", default="")
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--offset", type=int, default=None)
@@ -754,6 +782,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("completion", help="print shell completion")
     p.add_argument("shell_pos", nargs="?", choices=["bash", "zsh", "powershell"], default=None)
+    p.add_argument("command_pos", nargs="?", default=None,
+                   help="optional subcommand to complete (e.g. quote)")
     p.add_argument("--shell", choices=["bash", "zsh", "powershell"], default="bash")
     p.set_defaults(func=cmd_completion)
     return ap
@@ -781,7 +811,28 @@ def _normalize_argv(argv: list[str]) -> list[str]:
     return front + rest
 
 
+def _init_console() -> None:
+    """Avoid Windows GBK mojibake for Chinese/emoji output on interactive consoles."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            if sys.stdout.isatty():
+                ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+                ctypes.windll.kernel32.SetConsoleCP(65001)
+        except Exception:  # noqa: BLE001
+            pass
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if os.name == "nt" and stream.isatty():
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            else:
+                stream.reconfigure(errors="replace")
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _init_console()
     ap = build_parser()
     raw = list(sys.argv[1:] if argv is None else argv)
     args = ap.parse_args(_normalize_argv(raw))
