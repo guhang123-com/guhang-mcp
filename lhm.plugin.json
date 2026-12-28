@@ -1,7 +1,7 @@
 {
   "identifier": "yaoyi0427-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.19.13",
+  "version": "0.19.14",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "yaoyi0427",
   "authorUrl": "https://github.com/yaoyi0427",
@@ -632,16 +632,8 @@
           "sections": {
             "default": "",
             "type": "string",
-            "enum": [
-              "market",
-              "limits",
-              "themes",
-              "indices",
-              "lhb",
-              "moneyflow_top",
-              "calendar"
-            ],
-            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
+            "pattern": "^(?:market|limits|themes|indices|lhb|moneyflow_top|calendar(?:,market|limits|themes|indices|lhb|moneyflow_top|calendar)*)?$",
+            "description": "逗号分隔的块名（可组合，如 market,limits；可用：market,limits,themes,indices,lhb,moneyflow_top,calendar）"
           }
         },
         "type": "object"
@@ -943,11 +935,8 @@
           "sections": {
             "default": "",
             "type": "string",
-            "enum": [
-              "live",
-              "sentiment"
-            ],
-            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
+            "pattern": "^(?:live|sentiment(?:,live|sentiment)*)?$",
+            "description": "逗号分隔的块名（可组合，如 live,sentiment；可用：live,sentiment）"
           }
         },
         "type": "object"
@@ -1217,19 +1206,8 @@
           "sections": {
             "default": "",
             "type": "string",
-            "enum": [
-              "summary",
-              "ups",
-              "broken",
-              "downs",
-              "ladder",
-              "ladder_groups",
-              "promotion",
-              "yesterday_premium",
-              "live",
-              "intraday"
-            ],
-            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
+            "pattern": "^(?:summary|ups|broken|downs|ladder|ladder_groups|promotion|yesterday_premium|live|intraday(?:,summary|ups|broken|downs|ladder|ladder_groups|promotion|yesterday_premium|live|intraday)*)?$",
+            "description": "逗号分隔的块名（可组合，如 summary,ups；可用：summary,ups,broken,downs,ladder,ladder_groups,promotion,yesterday_premium,live,intraday）"
           }
         },
         "type": "object"
@@ -1764,12 +1742,8 @@
           "sections": {
             "default": "",
             "type": "string",
-            "enum": [
-              "usage",
-              "quality",
-              "freshness"
-            ],
-            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
+            "pattern": "^(?:usage|quality|freshness(?:,usage|quality|freshness)*)?$",
+            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness）"
           }
         },
         "type": "object"
@@ -2066,7 +2040,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "加载 SkillHub 技能：skill 传 slug（如 short-review）；可指定 version/section；默认返回元数据、目录、包内 files 清单与正文切片（max_chars≤6000，建议 4000）；超长用 next_offset 续取；file=references/xxx.md 或 assets/xxx 可读取包内文本文件；scripts/ 仅在客户端本地执行，云端不执行；返回 capability_check 提示当前 Key 缺少的 scope（仅提示，不改变权限）。",
+      "description": "加载 SkillHub 技能：skill 传 slug（如 short-review）；可指定 version/section；默认返回元数据、目录、包内 files 清单与正文切片（max_chars≤6000，建议 4000）；compact=true 省略大部分元数据/摘要以保留更多正文；超长用 next_offset 续取；file=references/xxx.md 或 assets/xxx 可读取包内文本文件；scripts/ 仅在客户端本地执行，云端不执行；返回 capability_check 提示当前 Key 缺少的 scope（仅提示，不改变权限）。",
       "inputSchema": {
         "properties": {
           "skill": {
@@ -2095,6 +2069,10 @@
             "maximum": 200000,
             "minimum": 0,
             "type": "integer"
+          },
+          "compact": {
+            "default": false,
+            "type": "boolean"
           }
         },
         "required": [
@@ -2414,22 +2392,8 @@
           "sections": {
             "default": "",
             "type": "string",
-            "enum": [
-              "quote",
-              "valuation",
-              "f10",
-              "financials",
-              "shareholders",
-              "news",
-              "announcements",
-              "micro",
-              "stocks",
-              "counts",
-              "missing",
-              "market_state",
-              "pagination"
-            ],
-            "description": "可选块名（逗号分隔可组合，例如 market,limits；枚举为单个合法块）"
+            "pattern": "^(?:quote|valuation|f10|financials|shareholders|news|announcements|micro|stocks|counts|missing|market_state|pagination(?:,quote|valuation|f10|financials|shareholders|news|announcements|micro|stocks|counts|missing|market_state|pagination)*)?$",
+            "description": "逗号分隔的块名（可组合，如 quote,valuation；可用：quote,valuation,f10,financials,shareholders,news,announcements,micro,stocks,counts,missing,market_state,pagination）"
           },
           "limit": {
             "default": 20,
@@ -3592,7 +3556,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "内容混合检索（新闻/公告/研报/F10/公共资讯）：关键词 + 向量语义召回（RRF 融合）；sources=news,archive,f10,research,anns（省略=全部可用）；mode=hybrid|lexical；date_from/date_to=YYYYMMDD、code=6位股票代码过滤；limit≤50（默认10，>20 消耗重查询额度）、offset≤100；结果返回 content_doc_id（用于 get_content_text）与 has_fulltext/fulltext_status。新闻快讯/公告/研报都从这里检索，不要用 search_meta。",
+      "description": "内容混合检索（新闻/公告/研报/F10/公共资讯）：关键词 + 向量语义召回（RRF 融合）；sources=news,archive,f10,research,anns（省略=全部可用）；mode=hybrid|lexical；date_from/date_to=YYYYMMDD（也兼容 YYYY-MM-DD）、code=6位股票代码过滤；limit≤50（默认10，>20 消耗重查询额度）、offset≤100；结果返回 content_doc_id（用于 get_content_text）与 has_fulltext/fulltext_status。新闻快讯/公告/研报都从这里检索，不要用 search_meta。",
       "inputSchema": {
         "properties": {
           "q": {
@@ -3627,14 +3591,14 @@
           },
           "date_from": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "日期 YYYYMMDD 或 YYYY-MM-DD，可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "date_to": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "日期 YYYYMMDD 或 YYYY-MM-DD，可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "code": {

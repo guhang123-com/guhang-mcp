@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.13"
+CLI_VERSION = "0.19.14"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -533,7 +533,8 @@ def cmd_webhook(args) -> int:
     if sub == "list":
         _, data, _ = _request(args, "GET", "/v1/webhooks")
     elif sub == "create":
-        body = {"url": args.url, "events": args.events,
+        evs = [x.strip() for x in str(args.events or "").split(",") if x.strip()]
+        body = {"url": args.url, "events": evs,
                 "codes": args.codes or [], "label": args.label or ""}
         _, data, _ = _request(args, "POST", "/v1/webhooks", body=body)
     elif sub == "update":
@@ -541,7 +542,7 @@ def cmd_webhook(args) -> int:
         if args.url:
             body["url"] = args.url
         if args.events:
-            body["events"] = args.events
+            body["events"] = [x.strip() for x in str(args.events).split(",") if x.strip()]
         if args.codes:
             body["codes"] = args.codes
         if args.label is not None:
@@ -565,7 +566,7 @@ def cmd_webhook(args) -> int:
 
 
 def cmd_completion(args) -> int:
-    shell = args.shell or "bash"
+    shell = getattr(args, "shell_pos", None) or args.shell or "bash"
     if shell in ("bash", "zsh"):
         lines = [f"# guhang {shell} completion (add to your shell profile)",
                  "_guhang_complete() {",
@@ -752,6 +753,7 @@ def build_parser() -> argparse.ArgumentParser:
     s2.set_defaults(func=cmd_snapshot)
 
     p = sub.add_parser("completion", help="print shell completion")
+    p.add_argument("shell_pos", nargs="?", choices=["bash", "zsh", "powershell"], default=None)
     p.add_argument("--shell", choices=["bash", "zsh", "powershell"], default="bash")
     p.set_defaults(func=cmd_completion)
     return ap

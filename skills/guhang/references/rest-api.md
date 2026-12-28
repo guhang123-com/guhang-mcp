@@ -40,11 +40,13 @@
 | POST | `/v1/skills/publish` | `read:*` | 发布技能包 ZIP（Bearer 账号绑定 Key；Content-Type: application/zip；?visibility=private\|public；包根需 SKILL.md，可选 scripts/references/assets/examples；云端只存储/分发/校验，不执行脚本；公开含 scripts 必须先审；单包≤1.5MB、≤40 文件） |
 | GET | `/v1/screen` | `read:market` | 服务端条件筛选/因子扫描：基于官方日线+估值+涨跌停价/连板池，返回命中行+条件原值+样本口径；支持 board/all\|main\|gem\|star\|bj、exclude_st、filter（如 pct_chg>=3,turnover_rate>=5,pe_ttm>0,pe_ttm<=50,amount>=100000,total_mv>=500000,limit_times>=2,is_limit_up=true）、sort/order、fields、limit<=500/offset；date 默认最近已入库交易日 |
 | GET | `/v1/webhooks` | `read:*` | Webhook 自助订阅列表（需账号绑定 Key；返回 id/url/events/codes/active/投递统计；不返回 secret） |
-| POST | `/v1/webhooks` | `read:*` | 创建 Webhook 订阅（账号绑定 Key；body: url/events/codes/label；HTTPS+公网 DNS 校验；secret 仅返回一次；受套餐 webhook_max 限制） |
+| POST | `/v1/webhooks` | `read:*` | 创建 Webhook 订阅（账号绑定 Key；body: url/events[] /codes/label；HTTPS+公网 DNS 校验；secret 仅返回一次；受套餐 webhook_max 限制） |
+| POST | `/v1/webhooks/validate` | `read:*` | Webhook dry-run 校验（url/events[] /codes，不落库） |
 | PATCH | `/v1/webhooks/{wid}` | `read:*` | 更新当前账号 Webhook（url/events/codes/label/active） |
 | DELETE | `/v1/webhooks/{wid}` | `read:*` | 删除当前账号 Webhook（关联 outbox 级联删除） |
 | POST | `/v1/webhooks/{wid}/test` | `read:*` | 发送测试事件到当前账号 Webhook（入队 test 事件，worker 30s 内投递；在 deliveries 查看结果） |
-| GET | `/v1/webhooks/{wid}/deliveries` | `read:*` | Webhook 投递日志（当前账号；event/attempts/status/last_error/时间，limit/offset 分页） |
+| GET | `/v1/webhooks/{wid}/deliveries` | `read:*` | Webhook 投递日志（当前账号；event/attempts/status/last_error/时间，limit/offset 分页；永久失败 next_try_at=null） |
+| POST | `/v1/webhooks/{wid}/deliveries/{did}/redeliver` | `read:*` | 重放一条 Webhook 投递记录（重新入队投递） |
 | POST | `/v1/webhooks/{wid}/rotate-secret` | `read:*` | 轮换 Webhook HMAC secret（新 secret 仅返回一次，旧 secret 立即失效） |
 | GET | `/v1/task-routes` | `public` | 任务路由表：按需求选场景包/工具/端点（goal 关键词过滤；无状态公开；支持 limit/offset 分页、compact 摘要、include_policy=false 省略决策表） |
 | GET | `/v1/meta/version` | `public` | 版本与更新感知：当前 version、min_skill_version、changelog_url、skill_url 与最新变更条目（结构化） |

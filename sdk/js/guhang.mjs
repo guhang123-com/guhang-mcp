@@ -518,7 +518,17 @@ export class GuhangClient {
   }
 
   quote(symbols) {
-    return this.get("/v1/quote", { symbols: Array.isArray(symbols) ? symbols.join(",") : symbols });
+    if (typeof symbols === "string") {
+      if (!symbols.trim()) throw new GuhangError(0, "quote(symbols) requires a non-empty string or array", "bad_symbol");
+      return this.get("/v1/quote", { symbols });
+    }
+    if (Array.isArray(symbols)) {
+      if (!symbols.length || symbols.some((x) => typeof x !== "string" || !x.trim())) {
+        throw new GuhangError(0, "quote(symbols) requires an array of non-empty code strings", "bad_symbol");
+      }
+      return this.get("/v1/quote", { symbols: symbols.join(",") });
+    }
+    throw new GuhangError(0, "quote(symbols) accepts a comma-separated string or an array of codes", "bad_symbol");
   }
 
   bars(symbol, { mins = 1, date = "", limit = 60, includeAuction = false } = {}) {
