@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import sys
 import time
 import urllib.error
@@ -20,7 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.18"
+CLI_VERSION = "0.19.19"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -375,15 +376,33 @@ def cmd_sse(args) -> int:
         if last_id:
             headers["Last-Event-ID"] = last_id
         req = urllib.request.Request(url, headers=headers, method="GET")
+        open_timeout = 60.0
+        if deadline:
+            open_timeout = max(0.1, min(open_timeout, deadline - time.time()))
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=open_timeout) as resp:
                 ev = {"event": "message", "id": "", "data": ""}
+                sock = getattr(getattr(getattr(resp, "fp", None), "raw", None), "_sock", None)
                 while True:
-                    if deadline and time.time() >= deadline:
-                        return 0
-                    raw = resp.readline()
+                    if deadline:
+                        rem = deadline - time.time()
+                        if rem <= 0:
+                            return 0
+                        if sock is not None:
+                            try:
+                                sock.settimeout(max(0.05, min(rem, 5.0)))
+                            except Exception:  # noqa: BLE001
+                                pass
+                    try:
+                        raw = resp.readline()
+                    except (socket.timeout, TimeoutError):
+                        if deadline and time.time() >= deadline:
+                            return 0
+                        continue
                     if not raw:
                         break
+                    if deadline and time.time() >= deadline:
+                        return 0
                     line = raw.decode("utf-8", "replace").rstrip("\r\n")
                     if line.startswith(":"):
                         continue
@@ -415,9 +434,11 @@ def cmd_sse(args) -> int:
                 tk = ""
         except Exception as exc:  # noqa: BLE001
             print(json.dumps({"type": "sse_error", "error": str(exc)}), file=sys.stderr)
+        if deadline and time.time() >= deadline:
+            return 0
         if deadline is None and not args.reconnect:
             return 0
-        time.sleep(args.backoff)
+        time.sleep(min(args.backoff, max(0.0, deadline - time.time())) if deadline else args.backoff)
 
 
 def _skill_md_meta(text: str) -> tuple[str, str]:
