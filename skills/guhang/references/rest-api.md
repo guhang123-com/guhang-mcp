@@ -36,6 +36,7 @@
 | GET | `/v1/f10/{code}` | `read:f10` | A股 F10 文本（profile/company/finance/operate，max_chars≤20000） |
 | GET | `/v1/skills/index.json` | `public` | SkillHub 公开技能目录（匿名可读，ETag/缓存；仅列出审核通过的公开技能，不含私有内容） |
 | GET | `/v1/skills/search` | `read:*` | SkillHub 技能检索（Bearer 任意 read scope）：按 q/tag/trigger 匹配公开技能与当前账号私有技能，返回摘要、版本、所需工具/scope、execution_mode/has_scripts/file_count 与分数；先搜后用 get_skill 加载正文或包内文件 |
+| GET | `/v1/skills/leaderboard` | `public` | SkillHub 公开技能榜单（window=7d\|30d\|all，limit<=100；按时间窗使用/安装/调用排序，返回作者与计数） |
 | GET | `/v1/skills/{slug}` | `public` | SkillHub 技能详情：公开技能（或本人技能带 Bearer）返回 SKILL.md 正文、目录、版本、files 清单与元数据；支持 version/file/max_chars/offset；file=references/x.md 读取包内文本文件，二进制只返回元数据；私有/待审/下架不公开 |
 | POST | `/v1/skills/publish` | `read:*` | 发布技能包 ZIP（Bearer 账号绑定 Key；Content-Type: application/zip；?visibility=private\|public；包根需 SKILL.md，可选 scripts/references/assets/examples；云端只存储/分发/校验，不执行脚本；公开含 scripts 必须先审；单包≤1.5MB、≤40 文件） |
 | GET | `/v1/screen` | `read:market` | 服务端条件筛选/因子扫描：基于官方日线+估值+涨跌停价/连板池，返回命中行+条件原值+样本口径；支持 board/all\|main\|gem\|star\|bj、exclude_st、filter（如 pct_chg>=3,turnover_rate>=5,pe_ttm>0,pe_ttm<=50,amount>=100000,total_mv>=500000,limit_times>=2,is_limit_up=true）、sort/order、fields、limit<=500/offset；date 默认最近已入库交易日 |
