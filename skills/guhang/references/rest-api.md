@@ -2,7 +2,7 @@
 
 - 服务地址：`https://guhang123.com`
 - 认证：`Authorization: Bearer ghk_...`；每个 key 独立 scopes/rpm/日配额/重查询额度。
-- 统一错误体：`{error, code, hint, status, request_id, doc_url}`；按 `hint` 自愈，不要循环重试同一个 4xx。
+- 统一错误体 9 字段：`{error, code, hint, status, request_id, doc_url, next_action, retryable, human_action}`（429 另含 `retry_after`/`quota`）；按 `hint` 自愈，不要循环重试同一个 4xx。
 - 仍有问题/数据错误/缺能力：带 `request_id` 调 `POST {base}/v1/feedback`（勿含密钥）。
 - 机器清单：`https://guhang123.com/v1/manifest`；OpenAPI：`https://guhang123.com/v1/openapi.json`；Swagger：`https://guhang123.com/v1/docs`。
 - MCP：Streamable HTTP `POST /mcp`（需 `Authorization` 与 `Accept: application/json, text/event-stream`；先 `initialize` 取 `Mcp-Session-Id`，再 `tools/list`/`tools/call`）。
