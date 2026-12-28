@@ -35,7 +35,7 @@
 | GET | `/v1/calendar` | `read:news` | 投资日历（days≤90, limit≤500；解禁行附 code/float_date/float_share/float_ratio/float_ratio_pct） |
 | GET | `/v1/f10/{code}` | `read:f10` | A股 F10 文本（profile/company/finance/operate，max_chars≤20000） |
 | GET | `/v1/skills/index.json` | `public` | SkillHub 公开技能目录（匿名可读，ETag/缓存；仅列出审核通过的公开技能，不含私有内容） |
-| GET | `/v1/skills/search` | `read:*` | SkillHub 技能检索（Bearer 任意 read scope；官方种子技能仅 Starter 及以上注册用户可用，匿名/Free 返回 feature_locked）：按 q/tag/trigger 匹配公开技能与当前账号私有技能，先搜后用 get_skill 加载正文或包内文件 |
+| GET | `/v1/skills/search` | `read:*` | SkillHub 技能检索（Bearer 任意 read scope；匿名返回 401，Free/试用返回 403 feature_locked；官方种子技能仅 Starter 及以上可用）：按 q/tag/trigger 匹配公开技能与当前账号私有技能，先搜后用 get_skill 加载正文或包内文件 |
 | GET | `/v1/skills/{slug}/evidence` | `public` | Skill 证据面板：真实 install/call、时间窗使用/用户数、版本历史与内容哈希（不含收益/胜率承诺） |
 | GET | `/v1/skills/leaderboard` | `public` | SkillHub 公开技能榜单（window=7d\|30d\|all，limit<=100；按时间窗使用/安装/调用排序，返回作者与计数） |
 | GET | `/v1/skills/{slug}` | `public` | SkillHub 技能详情：官方种子技能需 Starter 及以上（匿名/Free 返回 feature_locked）；社区公开技能可读，本人技能带 Bearer 返回 SKILL.md 正文、目录、版本、files 清单与元数据；支持 version/file/max_chars/offset；私有/待审/下架不公开 |
