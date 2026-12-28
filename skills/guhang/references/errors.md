@@ -32,7 +32,7 @@
 | `bad_phone` | 400 | 手机号格式不正确 | 填写 11 位中国大陆手机号（如 13800138000） |
 | `csrf_invalid` | 403 | 跨站请求或缺少 CSRF 令牌 | 从官网同源页面提交；不要从第三方页面直接 POST |
 | `invalid_params` | 400 | 参数缺失/类型不符/枚举或边界不合法（MCP 返回 JSON-RPC -32602 或 isError 信封） | 按 hint 的 param/allowed 修正；查看 tools/list inputSchema 或 /v1/openapi.json |
-| `account_required` | 403 | 该操作需要账号绑定的 API Key（如 Webhook 自助管理） | 在 /me 登录后复制账号绑定的 Key；独立 Key 不支持该操作 |
+| `account_required` | 403 | 该操作需要账号绑定的 API Key（如 Webhook 自助管理） | 在 /me 登录后在页面复制/管理账号绑定的 Key（不要把 Key 发到对话）；独立 Key 不支持该操作 |
 | `tool_not_loaded` | 409 | 旧客户端缓存了旧版 tools/list，调用了 v0.19 已移除的工具 | 重连/刷新 MCP 会话拉取 15 个新工具；或按 rest_fallback 改用 REST/CLI 入口 |
 | `trial_disabled` | 503 | Agent 自助试用当前关闭（灰度维护） | 稍后再试，或让用户用手机号+验证码注册（免密码）永久获得 Starter 核心版与 SkillHub |
 | `trial_rate_limited` | 429 | Agent 试用 Key 发放/查询过于频繁（单 IP、网段、UA 或全局每日上限） | 读取 Retry-After 后重试；单 IP 每日限领，可直接让用户手机号注册 |
