@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.38"
+CLI_VERSION = "0.19.39"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
