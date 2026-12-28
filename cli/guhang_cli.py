@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.19"
+CLI_VERSION = "0.19.20"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -333,9 +333,36 @@ def cmd_dataset(args) -> int:
     return 0
 
 
+SSE_PATH_ALIASES = {
+    "quotes": "/v1/stream/quotes", "market": "/v1/stream/market",
+    "events": "/v1/stream/events", "full": "/v1/stream/full",
+}
+
+
+def _normalize_sse_path(raw: str) -> str:
+    p = str(raw or "").strip()
+    if not p:
+        return "/v1/stream/events"
+    if p.lower() in SSE_PATH_ALIASES:
+        return SSE_PATH_ALIASES[p.lower()]
+    norm = p.replace("\\", "/")
+    if re.match(r"^[A-Za-z]:/", norm) or ("Program Files/Git/" in norm) or (
+            "/Git/" in norm and "/v1/stream/" in norm):
+        m = re.search(r"/v1/stream/(quotes|market|events|full)", norm)
+        short = m.group(1) if m else "quotes|market|events|full"
+        raise CliError(
+            f"stream path looks rewritten by Git Bash MSYS: {p}", "usage",
+            hint=(f"疑似 MSYS 路径转写；请改用 --path {short} 简写"
+                  "（可选 quotes|market|events|full），或设置 MSYS_NO_PATHCONV=1 后重试"),
+            exit_code=2)
+    return p if p.startswith("/") else "/" + p
+
+
 def cmd_sse(args) -> int:
-    raw_path = args.path if args.path.startswith("/") else "/" + args.path
-    base, _, q_in_path = raw_path.partition("?")
+    raw_in = getattr(args, "path_pos", None) or args.path
+    raw_base, _, q_in_path = str(raw_in or "").partition("?")
+    raw_path = _normalize_sse_path(raw_base)
+    base = raw_path
     query = args.query or ""
     if q_in_path:
         query = (query + "&" + q_in_path) if query else q_in_path
@@ -727,8 +754,11 @@ def build_parser() -> argparse.ArgumentParser:
     d.set_defaults(func=cmd_dataset)
 
     p = sub.add_parser("sse", help="SSE stream with ticket exchange and Last-Event-ID reconnect")
+    p.add_argument("path_pos", nargs="?", default=None,
+                   help="optional shorthand path: quotes|market|events|full")
     p.add_argument("--path", default="/v1/stream/events",
-                   help="SSE path: /v1/stream/events|quotes|market|full")
+                   help="SSE path or shorthand: quotes|market|events|full "
+                        "(on Git Bash use shorthand or MSYS_NO_PATHCONV=1)")
     p.add_argument("--query", default="",
                    help="query string e.g. types=news,openwin (events) / symbols=600519 (quotes)")
     p.add_argument("--mode", choices=["session", "once"], default="session",
@@ -860,8 +890,10 @@ def main(argv: list[str] | None = None) -> int:
         return int(args.func(args))
     except CliError as exc:
         if getattr(args, "json", False):
-            print(json.dumps({"error": exc.message, "code": exc.code, "status": exc.status,
-                              "hint": exc.hint}, ensure_ascii=False))
+            print(json.dumps({"error": exc.message, "code": exc.code,
+                              "status": exc.status if exc.status else None,
+                              "exit_code": exc.exit_code, "hint": exc.hint},
+                             ensure_ascii=False))
         else:
             msg = f"error: {exc.message}"
             if exc.hint:
