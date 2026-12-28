@@ -48,6 +48,8 @@
 | GET | `/v1/webhooks/{wid}/deliveries` | `read:*` | Webhook 投递日志（当前账号；event/attempts/status/last_error/时间，limit/offset 分页；永久失败 next_try_at=null） |
 | POST | `/v1/webhooks/{wid}/deliveries/{did}/redeliver` | `read:*` | 重放一条 Webhook 投递记录（重新入队投递） |
 | POST | `/v1/webhooks/{wid}/rotate-secret` | `read:*` | 轮换 Webhook HMAC secret（新 secret 仅返回一次，旧 secret 立即失效） |
+| GET | `/v1/conformance` | `any` | 契约自检（认证/工具面/协议版本/structuredContent/预算/错误/阻塞端点可见性） |
+| GET | `/v1/estimate` | `any` | 调用前成本预估（估算行数/字节/普通或重查询配额档位，不访问业务数据） |
 | GET | `/v1/task-routes` | `public` | 任务路由表：按需求选场景包/工具/端点（goal 关键词过滤；无状态公开；支持 limit/offset 分页、compact 摘要、include_policy=false 省略决策表） |
 | GET | `/v1/meta/version` | `public` | 版本与更新感知：当前 version、min_skill_version、changelog_url、skill_url 与最新变更条目（结构化） |
 | GET | `/v1/meta/catalog` | `read:market\|l1\|news` | 表清单（含中文名/说明；schema=market\|l1\|news） |
