@@ -122,7 +122,7 @@
 | GET | `/v1/micro/stock/{code}` | `read:market+read:l1` | 个股当日微观：最新价/涨跌幅/振幅/回撤/VWAP 偏离、1m/5m 涨速、盘中量能脉冲、一档盘口不平衡、封板状态、竞价、事件与分钟 bar（detail=brief\|full） |
 | GET | `/v1/micro/board/{board}` | `read:market+read:l1` | 行业/题材当日微观：881 开头行业、885/886 开头题材；返回板块等权涨幅/涨速/涨停家数/成交额与成分股榜（sort=pct\|speed_1m\|speed_5m\|amount\|sealed_up） |
 | GET | `/v1/packs/intraday` | `read:market+read:l1` | 【场景包】盘中实时特征摘要（情绪+涨停池+事件+题材） |
-| GET | `/v1/plans` | `public` | 套餐与配额目录（Free/Pro/Team/Institution） |
+| GET | `/v1/plans` | `public` | 套餐与配额目录（Free/Starter/Lite/Pro/Power/Institution，含年价与首月特惠） |
 | POST | `/v1/upgrade-leads` | `public` | 提交升级/试用线索（蜜罐+按 IP 限流；不采集密钥） |
 | GET | `/v1/lhb/seat` | `read:market` | 龙虎榜席位画像（近 N 天上榜/净买/偏好个股/最近明细）；compact=true 精简列表（仅 REST，MCP 无对应工具）；sections= 按 data 顶层键过滤 |
 | GET | `/v1/events` | `read:l1` | 盘中事件历史（limit_seal/limit_open/limit_reseal/surge，保留3天；默认 limit=20，支持 offset/before_id，带 has_more 与 next_before_id） |
