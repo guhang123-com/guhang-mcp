@@ -22,7 +22,7 @@
 | `password_weak` | 400 | 密码强度不足（常见弱密码或包含手机号） | 使用 8–64 位含字母和数字的密码，避免与手机号相同或被常见弱密码命中 |
 | `code_invalid` | 400 | 短信验证码错误、不存在或已使用 | 重新 POST /v1/register/send-code 获取新验证码（5 分钟有效） |
 | `code_expired` | 400 | 短信验证码已过期（5 分钟有效） | 重新 POST /v1/register/send-code 获取新验证码（同号 60 秒 1 次） |
-| `account_exists` | 409 | 该手机号已注册 | 请到 /me 使用密码登录，或通过忘记密码用手机号验证码重置密码 |
+| `account_exists` | 409 | 该手机号已注册 | 请到 /me 用手机号+短信验证码登录（或 POST /v1/auth/send-reset-code → /v1/auth/sms-login）；免密账号无需密码，也无需重复注册/认领 |
 | `sms_cooldown` | 429 | 验证码发送过于频繁或达到手机号/IP/全局日上限 | 读取 Retry-After 后再试；同号 60 秒 1 次、每日 5 次，同 IP 每日 20 次 |
 | `sms_not_configured` | 503 | 短信服务未配置或暂不可用 | 改用邮件联系 709041365@qq.com 或稍后重试 |
 | `feature_locked` | 403 | 当前套餐未包含该能力（SSE/完整特征/批量导出/快照回放等） | 查看 /v1/register/policy 与 /pricing 了解 Lite/Pro/Power 能力 |
