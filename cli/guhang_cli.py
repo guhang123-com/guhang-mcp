@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.19.17"
+CLI_VERSION = "0.19.18"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -812,21 +812,20 @@ def _normalize_argv(argv: list[str]) -> list[str]:
 
 
 def _init_console() -> None:
-    """Avoid Windows GBK mojibake for Chinese/emoji output on interactive consoles."""
+    """Force UTF-8 output so Windows TTY/captured pipes never double-encode GBK hint text."""
     if os.name == "nt":
         try:
             import ctypes
-            if sys.stdout.isatty():
+            if sys.stdout is not None and sys.stdout.isatty():
                 ctypes.windll.kernel32.SetConsoleOutputCP(65001)
                 ctypes.windll.kernel32.SetConsoleCP(65001)
         except Exception:  # noqa: BLE001
             pass
     for stream in (sys.stdout, sys.stderr):
+        if stream is None:
+            continue
         try:
-            if os.name == "nt" and stream.isatty():
-                stream.reconfigure(encoding="utf-8", errors="replace")
-            else:
-                stream.reconfigure(errors="replace")
+            stream.reconfigure(encoding="utf-8", errors="replace")
         except Exception:  # noqa: BLE001
             pass
 
