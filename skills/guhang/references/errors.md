@@ -9,7 +9,7 @@
 | `heavy_rate_limited` | 429 | 超过重查询独立限流（场景包 / 分钟线归档 / 大结果导出 / 大 limit / 大时间窗 / SSE / 内容检索） | 读取 Retry-After 与 X-Heavy-RateLimit-* 头；降低 limit/时间窗、缩小查询范围或稍后重试 |
 | `busy` | 503 | 缓存装载繁忙或数据库连接池短暂过载 | 读取 Retry-After 后重试；降低并发/缩小查询范围 |
 | `bad_date` | 400 | date 不是 8 位 YYYYMMDD | 改为 YYYYMMDD，例如 20261218（不要带横线） |
-| `bad_symbol` | 400 | 单代码校验失败（bars/minute/limit 等按单 symbol 查询）；/v1/quote 等批量接口会忽略非法代码并在 missing 中列出（HTTP 200） | 股票示例 600519 / 600519.SH / sh600519；特色指数示例 883957 / 883957.CI；批量查询请检查 missing 列表 |
+| `bad_symbol` | 400 | 单代码校验失败（bars/minute/limit 等按单 symbol 查询）；/v1/quote 等批量接口会忽略非法代码并在 missing 中列出（HTTP 200） | 股票示例 600519 / 600519.SH / sh600519；特色指数示例 883957 / 883957.CI；重查询请检查 missing 列表 |
 | `bad_request` | 400 | 参数缺失/格式非法/超范围（表名/枚举/limit/days/offset 等） | 按 hint 修正参数；表名只允许 [a-z0-9_]；越界参数不再静默截断而是返回 400 |
 | `not_found` | 404 | 表不存在 / 该日期无数据（可能非交易日或尚未聚合） | 调用 /v1/meta/freshness 查看 trade_date 与最新数据日期；非交易日换最近交易日 |
 | `method_not_allowed` | 405 | 路径不支持该 HTTP 方法 | 数据查询端点均为 GET；POST 仅用于 /v1/stream/ticket、/v1/feedback、/v1/webhooks*、/v1/skills*、/v1/register/*、/v1/trial/register、/v1/claim/*、/v1/auth/*、/v1/account/*、/v1/upgrade-leads 等少量入口与 /mcp（/v1/apply 已 410） |
