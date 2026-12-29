@@ -1,7 +1,7 @@
 # 配额、重查询限流、结果截断与自检
 
 ## 普通配额
-- 每个 API Key 独立 `rpm` 与 `day_cap`；响应头 `X-RateLimit-Limit/Remaining/Reset/Day-Limit/Day-Remaining`；
+- 同一账号下所有 Key 共享账号级 `rpm` 与 `day_cap`（多个 Key 不叠加额度）；响应头 `X-RateLimit-Limit/Remaining/Reset/Day-Limit/Day-Remaining`；
 - `X-RateLimit-Reset` 为距当前分钟窗口重置的秒数，不是 Unix 时间戳；
 - 4xx、304、权限失败、工具错误不计费（会退还预留）；成功请求才扣减；SSE ticket 计一次。
 
@@ -20,4 +20,4 @@
 ## 连接自检与升级
 - `GET https://guhang123.com/v1/meta/selfcheck`（MCP `get_selfcheck`）：数据库、语义层、definitions、最新 day_state、权限与有效工具、版本、升级链接；
 - Skill 安装：下载 Skill zip 解压到 `~/.agents/skills`（会得到 `guhang/` 目录），进入该目录运行 `python scripts/guhang_skill.py check`；
-- Skill 下载：`https://guhang123.com/downloads/guhang-skill-0.20.10.zip`；变更日志：`https://guhang123.com/CHANGELOG.md`。
+- Skill 下载：`https://guhang123.com/downloads/guhang-skill-0.20.11.zip`；变更日志：`https://guhang123.com/CHANGELOG.md`。
