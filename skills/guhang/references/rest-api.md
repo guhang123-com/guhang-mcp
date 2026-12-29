@@ -19,6 +19,7 @@
 | POST | `/v1/trial/register` | `public` | Agent 自助试用注册（匿名）：无需手机号/邮箱，一次调用返回 72h 试用 Key（ghk_trial_）、8 位认领码、claim_url 与可转述给用户的 relay_text；按 IP/网段/UA/全局限频 |
 | GET | `/v1/trial/status` | `read:*` | 查询当前试用 Key 状态：trial.hours_left/claimed、next_action、手机号免密注册引导与 Starter/SkillHub 权益；已绑定账号的 Key 返回 plan/trial 天数 |
 | POST | `/v1/pay/alipay/notify` | `public` | 支付宝异步通知（验签+金额校验+幂等发放套餐） |
+| POST | `/v1/pay/wechat/notify` | `public` | 微信支付异步通知（验签+金额校验+幂等发放套餐） |
 | GET | `/v1/claim/preview` | `public` | 认领页预览：?code=8 位认领码；返回 ok_need_auth/ok_ready/claimed_self/claimed_other/expired/invalid 及试用摘要（不泄露手机号） |
 | POST | `/v1/claim/redeem` | `session` | 登录用户认领 Agent 试用（需 Cookie Session + X-CSRF-Token）：合并试用 Key 到当前账号，永久解锁 Starter 核心版与 SkillHub（已有付费套餐保持不变） |
 | GET | `/v1/quote` | `read:l1` | 实时最新快照（≤200 个代码，含封板标记/seal_amount/trade_date/is_stale/market_state；核心宽基指数读 l1.index_snapshot；883xxx 特色指数按需盘中快照；非法代码忽略并列入 missing） |
