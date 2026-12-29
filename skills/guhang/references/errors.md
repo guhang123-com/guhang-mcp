@@ -25,6 +25,7 @@
 | `account_exists` | 409 | 该手机号已注册 | 请到 /me 用手机号+短信验证码登录（或 POST /v1/auth/send-reset-code → /v1/auth/sms-login）；免密账号无需密码，也无需重复注册/认领 |
 | `sms_cooldown` | 429 | 验证码发送过于频繁或达到手机号/IP/全局日上限 | 读取 Retry-After 后再试；同号 60 秒 1 次、每日 5 次，同 IP 每日 20 次 |
 | `sms_not_configured` | 503 | 短信服务未配置或暂不可用 | 改用邮件联系 support@guhang123.com 或稍后重试 |
+| `upgrade_required` | 403 | 当前套餐额度或权限不足，需要升级更高套餐 | 查看响应 upgrade.plan_needed 与 /pricing#lead 了解升级档位与配额 |
 | `feature_locked` | 403 | 当前套餐未包含该能力（SSE/完整特征/批量导出/快照回放等）或匿名/Free 访问 SkillHub 官方技能 | 查看 /v1/register/policy 与 /pricing 了解套餐；SkillHub 官方技能需免费注册 Starter 后解锁 |
 | `too_many_streams` | 429 | SSE 并发连接数超过当前套餐上限 | 关闭空闲连接后重试；Free 不含 SSE，Pro 2 / Power 10 / 机构 30 |
 | `too_many_full_streams` | 429 | 全市场 /v1/stream/full 每账号全局并发超过 2 条 | 关闭多余 full 连接，改用 /v1/stream/events 或 /v1/stream/market 聚合流 |
