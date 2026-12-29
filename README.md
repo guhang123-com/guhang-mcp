@@ -10,8 +10,8 @@
 - **远程 MCP 端点**：`https://guhang123.com/mcp`（Streamable HTTP）
 - **认证**：`Authorization: Bearer ghk_...`（免费注册获取，只读 Key）
 - **能力**：盘中实时特征（封板生命周期/首封/开板/回封/封单额/封单占成交额/开板回撤/同行业首封序位/情绪/题材联动）、行情快照、1/5 分钟归档、每日行情/估值/复权、涨停/连板/龙虎榜/集合竞价、公告研报/新闻、F10、SSE 实时流、10 个场景包
-- **Free 入门额度**：普通 10 次/分钟、60 次/日；重查询 3 次/分钟、15 次/日；含 8 个基础实时特征与近 3 个交易日摘要，无 SSE/导出（以 `/v1/register/policy` 与 `/pricing` 为准）
-- **免费 Key**：https://guhang123.com/me#register （中国大陆手机号 + 短信验证码 + 设置密码）
+- **Free 入门额度**：普通 10 次/分钟、60 次/日；重查询 3 次/分钟、6 次/日；含 8 个基础实时特征与近 3 个交易日摘要，无 SSE/导出（以 `/v1/register/policy` 与 `/pricing` 为准）
+- **免费 Key**：https://guhang123.com/me#register （中国大陆手机号 + 短信验证码，注册时无需设置密码，可在注册后设置；注册永久 Starter 核心版）
 - **免登录体验**：https://guhang123.com/try （结果截断、按 IP 限流）
 
 本仓库只包含公开接入资料、客户端配置示例、Agent Skill 与客户端 SDK；**不包含**平台内部采集代码、数据库 schema 或任何真实凭据。
@@ -72,7 +72,7 @@
 
 1. `get_selfcheck` —— 确认连接、权限与有效工具；
 2. `get_quote`（`symbols="600519"`）—— 验证行情快照；
-3. `get_live_features` —— 盘中实时特征概览（情绪、涨停池特征 Top、封板/开板/回封事件）；`get_intraday_brief` 为盘中摘要场景包。
+3. `get_intraday_overview` —— 盘中总览（实时特征、涨停/开板/回封事件、情绪与题材联动）；个股用 `get_stock_brief`，复盘用 `get_daily_review`。
 
 示例提问（只做数据查询，不要索要买卖建议）：
 
@@ -90,7 +90,7 @@
 - [`docs/tools.md`](docs/tools.md)：15 个只读工具概览
 - [`docs/free-key.md`](docs/free-key.md)：免费 Key 获取与额度
 - [`server.json`](server.json)：官方 MCP Registry 元数据
-- `guhang-skill-0.19.65.zip`：Agent Skill 发布包
+- `guhang-skill-0.19.66.zip`：Agent Skill 发布包
 
 ## 边界与限制
 
