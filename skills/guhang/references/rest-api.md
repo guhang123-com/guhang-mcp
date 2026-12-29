@@ -78,7 +78,7 @@
 | GET | `/v1/status` | `public` | 平台公开状态 |
 | GET | `/v1/register/policy` | `public` | 免费政策、永久 Starter 核心版（含 SkillHub）与短信注册状态（注册时无需设置密码，可在注册后设置；含 consent_version 用于 policy_version） |
 | POST | `/v1/register/send-code` | `public` | 发送注册短信验证码（公开；body 需 phone、agree=true、policy_version=consent_version；同号 60 秒 1 次、每日 5 次） |
-| POST | `/v1/register/verify` | `public` | 验证手机号注册并自动登录（公开；body 需 phone、code、agree=true、policy_version；password 可选；传 claim_code 时原地认领 Agent 试用 Key；无 claim_code 时创建默认 Key 但响应不返回明文 key（key_omitted=true，仅 prefix/masked，登录 /me 复制/显示）） |
+| POST | `/v1/register/verify` | `public` | 验证手机号注册并自动登录（公开；body 需 phone、code、agree=true、policy_version；password 可选；传 claim_code 时原地认领 Agent 试用 Key；无 claim_code 时创建默认 Key 但响应不返回明文 key（key_omitted=true，仅 prefix/masked）；成功响应附带 mcp 引导（bootstrap_url 一次性换取完整 MCP 配置，或沿用已认领试用 Key）、must_tell_user 与 next_action=configure_mcp） |
 | GET | `/v1/demo/{quote,daily,minutes,market,intraday,micro,review}` | `public` | 匿名体验接口（免登录；每 IP 12 次/分钟、200 次/日；结果截断；按现状提供）；例：/v1/demo/quote?symbol=600519、/v1/demo/review（默认最近交易日；匿名仅近 3 个交易日，更早 date 返回 403）、/v1/demo/micro?symbols=600519,000001 |
 | GET | `/v1/limit` | `read:market` | 涨跌停复盘：涨停/炸板/跌停、连板梯队与分层、涨停原因；compact=true 仅核心列，parts 只取指定块，fields 投影行字段（如 security_code,name,limit_times,first_time,open_times,reason）；offset 作用于各块 |
 | GET | `/v1/limit/intraday` | `read:market` | 分钟级封板快照（l1.limit_snapshot_1m）：当日涨停/炸板/跌停/触板股每分钟 price/bid1_v/bid1_price/ask1_v/ask1_price/seal_amount/limit_status/first_time/open_times；支持 date+code+start_time/end_time 查询，limit<=5000（默认 1000）、offset 分页；自 2026-12-26 起逐日归档并保留≥60交易日 |
