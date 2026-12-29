@@ -24,7 +24,7 @@
 | `code_expired` | 400 | 短信验证码已过期（5 分钟有效） | 重新 POST /v1/register/send-code 获取新验证码（同号 60 秒 1 次） |
 | `account_exists` | 409 | 该手机号已注册 | 请到 /me 用手机号+短信验证码登录（或 POST /v1/auth/send-reset-code → /v1/auth/sms-login）；免密账号无需密码，也无需重复注册/认领 |
 | `sms_cooldown` | 429 | 验证码发送过于频繁或达到手机号/IP/全局日上限 | 读取 Retry-After 后再试；同号 60 秒 1 次、每日 5 次，同 IP 每日 20 次 |
-| `sms_not_configured` | 503 | 短信服务未配置或暂不可用 | 改用邮件联系 709041365@qq.com 或稍后重试 |
+| `sms_not_configured` | 503 | 短信服务未配置或暂不可用 | 改用邮件联系 support@guhang123.com 或稍后重试 |
 | `feature_locked` | 403 | 当前套餐未包含该能力（SSE/完整特征/批量导出/快照回放等）或匿名/Free 访问 SkillHub 官方技能 | 查看 /v1/register/policy 与 /pricing 了解套餐；SkillHub 官方技能需免费注册 Starter 后解锁 |
 | `too_many_streams` | 429 | SSE 并发连接数超过当前套餐上限 | 关闭空闲连接后重试；Free 不含 SSE，Pro 2 / Power 10 / 机构 30 |
 | `too_many_full_streams` | 429 | 全市场 /v1/stream/full 每账号全局并发超过 2 条 | 关闭多余 full 连接，改用 /v1/stream/events 或 /v1/stream/market 聚合流 |
@@ -42,7 +42,7 @@
 | `claim_rate_limited` | 429 | 认领码尝试过多（5 次锁 10 分钟）或认领接口调用过于频繁 | 等待 Retry-After 后重试；确认认领码来自 Agent 的 /v1/trial/register 响应 |
 | `session_required` | 401 | 需要登录 Cookie Session 的账号接口（如 /v1/claim/redeem、/v1/account/*）未登录或会话过期 | 先到 /me 登录；认领试用可打开 /claim 用手机号注册/登录 |
 | `unavailable` | 503 | 服务启动中、数据库连接池暂不可用或依赖异常 | 读取 Retry-After 后重试；查看 /v1/status 与 /readyz |
-| `account_disabled` | 403 | 账号已被停用 | 通过邮箱 709041365@qq.com 联系管理员处理 |
+| `account_disabled` | 403 | 账号已被停用 | 通过邮箱 support@guhang123.com 联系管理员处理 |
 | `account_locked` | 429 | 密码连续错误导致账号临时锁定 | 等待 Retry-After 后重试，或使用短信验证码重置密码 |
 | `invalid_credentials` | 401 | 手机号或密码错误 | 核对手机号与密码；忘记密码可用短信验证码重置 |
 | `wrong_password` | 403 | 当前密码不正确 | 核对当前密码后重试 |
@@ -51,22 +51,22 @@
 | `last_key_active` | 409 | 尝试停用/删除唯一可用 Key | 先创建一个新 Key 再停用旧 Key |
 | `key_not_found` | 404 | Key 不存在或不属于当前账号 | 在 /me 刷新 Key 列表后重试 |
 | `label_invalid` | 400 | Key 标签为空或包含非法内容 | 标签长度 1–40 字符，避免控制字符 |
-| `sms_phone_limit` | 429 | 同一手机号当日短信验证码次数达上限 | 明天再试或联系 709041365@qq.com |
+| `sms_phone_limit` | 429 | 同一手机号当日短信验证码次数达上限 | 明天再试或联系 support@guhang123.com |
 | `sms_ip_limit` | 429 | 同一网络当日短信验证码次数过多 | 明天再试或更换网络 |
-| `sms_global_limit` | 429 | 平台当日短信发送总量达上限 | 明天再试或联系 709041365@qq.com |
+| `sms_global_limit` | 429 | 平台当日短信发送总量达上限 | 明天再试或联系 support@guhang123.com |
 | `sms_send_failed` | 502 | 短信通道发送失败 | 稍后重试；持续失败请邮件联系 |
 | `code_attempts_exceeded` | 429 | 同一验证码错误次数过多 | 重新获取短信验证码后再试 |
 | `feedback_rate_limited` | 429 | 同一 Key 每日反馈数量达上限 | 合并重复反馈，明日再试 |
-| `lead_rate_limited` | 429 | 升级线索提交过于频繁 | 稍后再试，或直接邮件联系 709041365@qq.com |
+| `lead_rate_limited` | 429 | 升级线索提交过于频繁 | 稍后再试，或直接邮件联系 support@guhang123.com |
 | `key_not_recoverable` | 409 | 旧格式 Key 无法恢复明文（仅支持重新复制/轮换） | 在 /me 轮换该 Key 并更新客户端配置 |
 | `key_op_rate_limited` | 429 | Key 管理操作过于频繁 | 读取 Retry-After 后重试 |
 | `reveal_rate_limited` | 429 | Key 明文查看过于频繁 | 读取 Retry-After 后重试 |
-| `key_admin_disabled` | 403 | Key 被管理员停用 | 联系 709041365@qq.com 或新建账号 Key |
+| `key_admin_disabled` | 403 | Key 被管理员停用 | 联系 support@guhang123.com 或新建账号 Key |
 | `connect_unavailable` | 503 | 一键接入服务暂不可用 | 稍后重试，或到 /me 手动复制 Key 配置 |
 | `connect_rate_limited` | 429 | 一键接入码发放过于频繁 | 读取 Retry-After 后重试 |
 | `connect_code_invalid` | 400 | 一键接入码无效、已使用或已过期（部分场景冲突返回 409） | 在 /me 重新生成接入提示并重新读取 /v1/connect/bootstrap |
 | `http_error` | 500 | MCP/网关通用错误（无更具体错误码时） | 读取 message/hint 与 request_id，稍后重试 |
-| `invite_code_failed` | 500 | 邀请码生成失败（系统内部异常） | 稍后重试或联系 709041365@qq.com；注册时无效邀请码不阻断注册 |
+| `invite_code_failed` | 500 | 邀请码生成失败（系统内部异常） | 稍后重试或联系 support@guhang123.com；注册时无效邀请码不阻断注册 |
 | `invite_rate_limited` | 429 | 邀请绑定尝试过于频繁 | 稍后再试 |
 | `invite_not_found` | 404 | 邀请码不存在或已失效 | 向邀请人重新获取邀请码 |
 | `data_not_ready` | 409 | 该日期数据尚未生成/未到构建窗口（如 /v1/breadth 当日盘后尚未构建） | 稍后重试，或查看报错中的 available_range 改查已生成日期；非交易日换最近交易日 |
