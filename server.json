@@ -3,10 +3,10 @@
   "name": "com.guhang123/guhang",
   "title": "Guhang A-Share Market Data MCP",
   "description": "A-share intraday feature layer MCP: 15 tools, 10 packs, seal lifecycle, sentiment, quotes, F10.",
-  "version": "0.19.64",
+  "version": "0.19.65",
   "websiteUrl": "https://guhang123.com/mcp-guide",
   "repository": {
-    "url": "https://github.com/yaoyi0427/guhang-mcp",
+    "url": "https://github.com/guhang123-com/guhang-mcp",
     "source": "github"
   },
   "icons": [
