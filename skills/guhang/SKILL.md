@@ -2,14 +2,14 @@
 name: guhang
 description: "A股盘中实时特征信息层（guhang）Agent Skill：盘中封板生命周期（首封/开板/回封）、封单额/封成比、开板回撤、同题材首封序位、情绪与题材联动、实时行情/SSE、涨停/连板、集合竞价、龙虎榜、新闻公告/研报/F10 检索与历史数据。提供实时特征优先的 REST/MCP 入口、任务路由、配额自查与连接自检；仅作只读数据与事实查询，不构成投资建议。"
 metadata:
-  version: "0.19.55"
+  version: "0.19.56"
   homepage: "https://guhang123.com"
 ---
 
 # A股行情数据平台（guhang）
 
 A股盘中实时特征信息层：REST `/v1/*` + MCP `/mcp`（Streamable HTTP）+ SSE `/v1/stream/*`。
-本技能只做调用引导与安全自查，不内置 API Key；请先在官网首页（https://guhang123.com/me#register）用**手机号 + 短信验证码**注册（**密码可选、不填免密**），注册后自动获取只读密钥（免费），并仅保存在本技能用户目录的 `config/guhang.json`（已 gitignore）。**注册即永久解锁 Starter 核心版（60 交易日历史、全量 20 特征、30/分·120/日、10/分·12/日重查询）与 SkillHub（search_skills/get_skill、官方 starter_skills、创建私有/发布技能）。**
+本技能只做调用引导与安全自查，不内置 API Key；请先在官网首页（https://guhang123.com/me#register）用**手机号 + 短信验证码**注册（**注册时无需设置密码，可在注册后设置**），注册后自动获取只读密钥（免费），并仅保存在本技能用户目录的 `config/guhang.json`（已 gitignore）。**注册即永久解锁 Starter 核心版（60 交易日历史、全量 20 特征、30/分·120/日、10/分·12/日重查询）与 SkillHub（search_skills/get_skill、官方 starter_skills、创建私有/发布技能）。**
 
 需要先匿名体验或无法让用户直接打开页面时：调用 `POST https://guhang123.com/v1/trial/register` 获取 72h `ghk_trial_` 试用 Key、内部 `claim_code/claim_url`、`starter_skills` 与 `relay_text`；**查询后主推一步：请用户直接发手机号，由 Agent 代发验证码并完成注册/认领（不用设密码）**；`claim_code`/`claim_url` 仅内部使用，不要展示给用户，只有用户明确要自己操作时才给 `claim_url` 一步链接；注册后永久解锁 Starter 核心版与 SkillHub（已有付费套餐保持原套餐）。匿名 MCP 也可直接 `initialize` / `tools/list`（仅 default brief，限流 30/分·2000/日，body≤64KB）。
 

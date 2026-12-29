@@ -75,7 +75,7 @@
 | GET | `/v1/feedback/{fid}` | `any` | 查询本人反馈处理进度（仅当前 Key/账号提交；返回 status=open\|triaged\|resolved\|wontfix、admin_note、resolved_at、消息摘要等） |
 | GET | `/v1/me/feedback` | `any` | 我的反馈列表（当前 Key/账号，可按 status 过滤，limit≤100/offset 分页） |
 | GET | `/v1/status` | `public` | 平台公开状态 |
-| GET | `/v1/register/policy` | `public` | 免费政策、永久 Starter 核心版（含 SkillHub）与短信注册状态（密码可选、免密码可注册；含 consent_version 用于 policy_version） |
+| GET | `/v1/register/policy` | `public` | 免费政策、永久 Starter 核心版（含 SkillHub）与短信注册状态（注册时无需设置密码，可在注册后设置；含 consent_version 用于 policy_version） |
 | POST | `/v1/register/send-code` | `public` | 发送注册短信验证码（公开；body 需 phone、agree=true、policy_version=consent_version；同号 60 秒 1 次、每日 5 次） |
 | POST | `/v1/register/verify` | `public` | 验证手机号注册并自动登录（公开；body 需 phone、code、agree=true、policy_version；password 可选；传 claim_code 时原地认领 Agent 试用 Key；无 claim_code 时创建默认 Key 但响应不返回明文 key（key_omitted=true，仅 prefix/masked，登录 /me 复制/显示）） |
 | GET | `/v1/demo/{quote,daily,minutes,market,intraday,micro,review}` | `public` | 匿名体验接口（免登录；每 IP 12 次/分钟、200 次/日；结果截断；按现状提供）；例：/v1/demo/quote?symbol=600519、/v1/demo/review（默认最近交易日；匿名仅近 3 个交易日，更早 date 返回 403）、/v1/demo/micro?symbols=600519,000001 |
