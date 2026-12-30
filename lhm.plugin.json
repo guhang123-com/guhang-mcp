@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.20.15",
+  "version": "0.20.16",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -319,7 +319,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "获取公告/研报 PDF 抽取全文或 F10 文本：source=announcement|research|f10；url 或 doc_id 二选一（search_content 结果的 content_doc_id/doc_id 可直接传入；F10 doc_id 形如 600519:company）。返回 status/content/char_count/page_count/offset/truncated/next_offset/note；max_chars 默认 2000（上限 20000），offset 续取。",
+      "description": "获取公告/研报 PDF 抽取全文或 F10 文本：source=announcement|research|f10；url 或 doc_id 二选一（search_content 结果的 content_doc_id 可直接作为 doc_id 或 content_doc_id 参数传入；F10 doc_id 形如 600519:company）。返回 status/content/char_count/page_count/offset/truncated/next_offset/note；max_chars 默认 2000（上限 20000），offset 续取。",
       "inputSchema": {
         "properties": {
           "source": {
@@ -336,6 +336,10 @@
             "type": "string"
           },
           "doc_id": {
+            "default": "",
+            "type": "string"
+          },
+          "content_doc_id": {
             "default": "",
             "type": "string"
           },

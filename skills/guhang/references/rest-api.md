@@ -99,7 +99,7 @@
 | GET | `/v1/sector-amt` | `read:l1` | 行业分时累计成交额（行业分类2021 L1，元；按 hhmm 序列，支持 date/level=L1）；返回 cumulative_through 语义（09:30 点含 09:25 竞价+首分钟）、available_range、incomplete_dates（历史缺分钟日期）与 missing_minutes；当前历史仅自 L1 聚合上线日（见 available_range/freshness.sector_amt） |
 | GET | `/v1/minutes` | `read:l1` | 历史分钟线（归档文件，每日收盘后自动追加；freq=1min\|5min，date 可选，limit≤2000 默认 100；支持个股与特色指数 881/883/884/885/886，如 883957/883957.CI；time_label=bar_end（与 /v1/bars 的 bar_start 差一个周期）；返回 total/has_more/truncated_note；支持 ETag/304） |
 | GET | `/v1/minutes/status` | `read:l1` | 分钟线历史覆盖情况（文件数/大小/日期范围索引） |
-| GET | `/v1/dataset/index` | `read:market` | 可下载的 daily/eod 数据集日期索引（最新 N 个交易日） |
+| GET | `/v1/dataset/index` | `read:market` | 可下载的 daily/eod 数据集日期索引（最新 N 个交易日；需 Pro/Power/Institution 导出能力，但不占用每日导出次数 export_daily，计入重查询额度） |
 | GET | `/v1/dataset/daily` | `read:market` | 每日数据快照 zip（可选 tables= 按需取 daily/valuation_daily/adjust_factors/limit_daily_stats/limit_ladder/price_limits/index_quotes_daily/moneyflow_main/theme_member_latest；兼容旧表名 valuation_daily/price_limits/limit_daily_stats/moneyflow_main；盘前可只取 price_limits 与 valuation_daily；CSV 代码列统一为 security_code，文件名用公开表名；支持 ETag/304） |
 | GET | `/v1/dataset/limit-daily-stats` | `read:market` | 涨跌停统计（limit_daily_stats）多日批量下载 zip：按 start_date/end_date 或 days<=365（默认最近 60 个有数据交易日，可一次约一年）；内含合并 CSV+README（代码列 security_code），支持 ETag/304；当日数据建议在 /v1/meta/freshness.post_close_sla 标注 SLA 后下载 |
 | POST | `/v1/stream/ticket` | `read:l1\|read:news` | SSE ticket（默认 60s 一次性，绑定 path+query；body {path,query}；可选 mode=session 或 reuse=true 签发 600s 可复用会话票，单票最多使用 10 次；签发扣一次重查询用于首连接，后续新连接按次计重查询，仅命中服务端回放缓存（最近 24 条/10 分钟）的 Last-Event-ID 断线重连免扣，每账号每 10 分钟最多 3 次免费重连） |
