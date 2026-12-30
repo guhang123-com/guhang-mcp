@@ -42,7 +42,7 @@
 | `trial_claim_exists` | 409 | 该试用已被其他账号认领，或当前账号已认领过试用 | 同一手机号只能认领一个试用身份；如已认领请直接使用账号 Key |
 | `claim_rate_limited` | 429 | 认领码尝试过多（5 次锁 10 分钟）或认领接口调用过于频繁 | 等待 Retry-After 后重试；确认认领码来自 Agent 的 /v1/trial/register 响应 |
 | `session_required` | 401 | 需要登录 Cookie Session 的账号接口（如 /v1/claim/redeem、/v1/account/*）未登录或会话过期 | 先到 /me 登录；认领试用可打开 /claim 用手机号注册/登录 |
-| `unavailable` | 503 | 服务启动中、数据库连接池暂不可用或依赖异常 | 读取 Retry-After 后重试；查看 /v1/status 与 /readyz |
+| `unavailable` | 503 | 服务启动中、数据库连接池暂不可用或依赖异常 | 读取 Retry-After 后重试；查看 /v1/status |
 | `account_disabled` | 403 | 账号已被停用 | 通过邮箱 support@guhang123.com 联系管理员处理 |
 | `account_locked` | 429 | 密码连续错误导致账号临时锁定 | 等待 Retry-After 后重试，或使用短信验证码重置密码 |
 | `invalid_credentials` | 401 | 手机号或密码错误 | 核对手机号与密码；忘记密码可用短信验证码重置 |

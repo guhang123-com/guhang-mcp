@@ -38,9 +38,11 @@
 | GET | `/v1/f10/{code}` | `read:f10` | A股 F10 文本（profile/company/finance/operate，max_chars≤20000） |
 | GET | `/v1/skills/index.json` | `public` | SkillHub 公开技能目录（匿名可读，ETag/缓存；仅列出审核通过的公开技能，不含私有内容） |
 | GET | `/v1/skills/search` | `read:*` | SkillHub 技能检索（Bearer 任意 read scope；匿名返回 401，Free/试用返回 403 feature_locked；官方种子技能仅 Starter 及以上可用）：按 q/tag/trigger 匹配公开技能与当前账号私有技能，先搜后用 get_skill 加载正文或包内文件 |
-| GET | `/v1/skills/{slug}/evidence` | `public` | Skill 证据面板：真实 install/call、时间窗使用/用户数、版本历史与内容哈希（不含收益/胜率承诺） |
+| GET | `/v1/skills/{slug}/evidence` | `public` | Skill 证据面板：真实 install/call、时间窗使用/用户数、版本历史与内容哈希（window=7d\|30d\|90d，默认 30d，非法值 400；不含收益/胜率承诺） |
 | GET | `/v1/skills/leaderboard` | `public` | SkillHub 公开技能榜单（window=7d\|30d\|all，limit<=100；按时间窗使用/安装/调用排序，返回作者与计数） |
 | GET | `/v1/skills/{slug}` | `public` | SkillHub 技能详情：官方种子技能需 Starter 及以上（匿名/Free 返回 feature_locked）；社区公开技能可读，本人技能带 Bearer 返回 SKILL.md 正文、目录、版本、files 清单与元数据；支持 version/file/max_chars/offset；私有/待审/下架不公开 |
+| GET | `/v1/skills/{slug}/raw` | `public` | 读取 Skill 的 SKILL.md 原文（text/plain，ETag/304；官方种子技能匿名/Free 返回 403 feature_locked） |
+| GET | `/v1/skills/{slug}/download` | `public` | 下载 Skill 技能包 ZIP（ETag/304，X-Guhang-Skill-Sha256；官方种子技能匿名/Free 返回 403 feature_locked） |
 | POST | `/v1/skills/publish` | `read:*` | 发布技能包 ZIP（Bearer 账号绑定 Key；Content-Type: application/zip；?visibility=private\|unlisted\|public；包根需 SKILL.md，可选 scripts/references/assets/examples；云端只存储/分发/校验，不执行脚本；公开含 scripts 必须先审；单包≤1.5MB、≤40 文件） |
 | GET | `/v1/screen` | `read:market` | 服务端条件筛选/因子扫描：基于官方日线+估值+涨跌停价/连板池，返回命中行+条件原值+样本口径；支持 board/all\|main\|gem\|star\|bj、exclude_st、filter（如 pct_chg>=3,turnover_rate>=5,pe_ttm>0,pe_ttm<=50,amount>=100000,total_mv>=500000,limit_times>=2,is_limit_up=true）、sort/order、fields、limit<=500/offset；date 默认最近已入库交易日 |
 | GET | `/v1/webhooks` | `read:*` | Webhook 自助订阅列表（需账号绑定 Key；返回 id/url/events/codes/active/投递统计；不返回 secret） |
@@ -98,7 +100,7 @@
 | GET | `/v1/minutes` | `read:l1` | 历史分钟线（归档文件，每日收盘后自动追加；freq=1min\|5min，date 可选，limit≤2000 默认 100；支持个股与特色指数 881/883/884/885/886，如 883957/883957.CI；time_label=bar_end（与 /v1/bars 的 bar_start 差一个周期）；返回 total/has_more/truncated_note；支持 ETag/304） |
 | GET | `/v1/minutes/status` | `read:l1` | 分钟线历史覆盖情况（文件数/大小/日期范围索引） |
 | GET | `/v1/dataset/index` | `read:market` | 可下载的 daily/eod 数据集日期索引（最新 N 个交易日） |
-| GET | `/v1/dataset/daily` | `read:market` | 每日数据快照 zip（可选 tables= 按需取 daily/valuation_daily/valuation_daily/adjust_factors/limit_daily_stats/limit_ladder/price_limits/price_limits/index_quotes_daily/moneyflow_main/theme_member_latest；盘前可用 tables=price_limits,valuation_daily 只取涨跌停价与估值；CSV 代码列统一为 security_code，文件名用公开表名；支持 ETag/304） |
+| GET | `/v1/dataset/daily` | `read:market` | 每日数据快照 zip（可选 tables= 按需取 daily/valuation_daily/adjust_factors/limit_daily_stats/limit_ladder/price_limits/index_quotes_daily/moneyflow_main/theme_member_latest；兼容旧表名 valuation_daily/price_limits/limit_daily_stats/moneyflow_main；盘前可只取 price_limits 与 valuation_daily；CSV 代码列统一为 security_code，文件名用公开表名；支持 ETag/304） |
 | GET | `/v1/dataset/limit-daily-stats` | `read:market` | 涨跌停统计（limit_daily_stats）多日批量下载 zip：按 start_date/end_date 或 days<=365（默认最近 60 个有数据交易日，可一次约一年）；内含合并 CSV+README（代码列 security_code），支持 ETag/304；当日数据建议在 /v1/meta/freshness.post_close_sla 标注 SLA 后下载 |
 | POST | `/v1/stream/ticket` | `read:l1\|read:news` | SSE ticket（默认 60s 一次性，绑定 path+query；body {path,query}；可选 mode=session 或 reuse=true 签发 600s 可复用会话票，单票最多使用 10 次；签发扣一次重查询用于首连接，后续新连接按次计重查询，仅命中服务端回放缓存（最近 24 条/10 分钟）的 Last-Event-ID 断线重连免扣，每账号每 10 分钟最多 3 次免费重连） |
 | GET | `/v1/stream/quotes` | `read:l1` | SSE 实时行情（≤200 代码；snapshot→tick 增量；?ticket= 或 Bearer） |
@@ -120,7 +122,7 @@
 | GET | `/v1/features/theme` | `read:market` | 题材/行业联动统计 |
 | GET | `/v1/features/sentiment` | `read:l1` | 情绪日序列与最新盘中近似值 |
 | GET | `/v1/features/events` | `read:l1` | 盘中特征事件时间线（长期保留；after_id 游标） |
-| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、compact=true\|brief=true 紧凑视图（两名为 REST 别名，服务端归一；top 按请求≤10、事件最新 5 条并带 has_more/returned、自选最多 3 只（min(top,3)）、曲线裁剪；Free 限 top≤3/events≤10）；MCP 等价参数 compact=true；统一信封含 basis/warnings/micro_quality/snapshot_id |
+| GET | `/v1/packs/micro` | `read:market+read:l1` | 场景包·当日微观：大盘/881 行业/885-886 题材/个股涨速/轮动快照/自选(symbols)/事件/成交额曲线；top<=10、event_limit<=100、board_type=all\|industry\|theme、symbols=600519,000001、compact=true\|brief=true 紧凑视图（两名为 REST 别名，服务端归一；top 按请求≤10、事件最新 5 条并带 has_more/returned、自选最多 5 只（Free）/20 只、brief/compact 最多 3 只（min(top,3)）、曲线裁剪；Free 限 top≤3/events≤10）；MCP 等价参数 compact=true；统一信封含 basis/warnings/micro_quality/snapshot_id |
 | GET | `/v1/micro/stock/{code}` | `read:market+read:l1` | 个股当日微观：最新价/涨跌幅/振幅/回撤/VWAP 偏离、1m/5m 涨速、盘中量能脉冲、一档盘口不平衡、封板状态、竞价、事件与分钟 bar（detail=brief\|full） |
 | GET | `/v1/micro/board/{board}` | `read:market+read:l1` | 行业/题材当日微观：881 开头行业、885/886 开头题材；返回板块等权涨幅/涨速/涨停家数/成交额与成分股榜（sort=pct\|speed_1m\|speed_5m\|amount\|sealed_up） |
 | GET | `/v1/packs/intraday` | `read:market+read:l1` | 【场景包】盘中实时特征摘要（情绪+涨停池+事件+题材） |
