@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.22.3"
+CLI_VERSION = "0.23.0"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -641,9 +641,61 @@ def cmd_skill(args) -> int:
             blob = p.read_bytes()
         else:
             raise CliError(f"skill path not found: {p}", "not_found", exit_code=2)
+        vis = args.visibility or "private"
+        _, prev, _ = _request(args, "POST", "/v1/skills/publish",
+                              params={"visibility": vis, "preview": "true"},
+                              raw_body=blob, content_type="application/zip")
+        if not isinstance(prev, dict):
+            prev = {"raw": str(prev)[:500]}
+        if args.dry_run:
+            _emit(args, prev)
+            return 0 if (prev.get("policy") or {}).get("allowed", True) else 1
+        policy = prev.get("policy") or {}
+        if not policy.get("allowed", True):
+            _emit(args, {"ok": False, "code": policy.get("blocked_code") or "upload_denied",
+                         "preview": prev,
+                         "message": "账号授权偏好不允许本次上传；请让用户在 /me#status 检查 Skill 上传偏好"})
+            return 1
+        need_confirm = bool(policy.get("confirm_required"))
+        need_public = bool(policy.get("confirm_public_required"))
+        confirmed = bool(args.yes or getattr(args, "confirm", False))
+        public_ok = bool(args.confirm_public)
+        if (need_confirm and not confirmed) or (need_public and not public_ok):
+            if sys.stdin.isatty():
+                files_txt = ", ".join(x.get("path", "") for x in (prev.get("files") or []))
+                print("将上传技能：" + str(prev.get("slug")) + " v" + str(prev.get("version"))
+                      + " · 可见性 " + vis + " · 文件 " + str(prev.get("files_count"))
+                      + " 个（" + files_txt + "）"
+                      + (" · 含 scripts/" if prev.get("has_scripts") else ""), file=sys.stderr)
+                if prev.get("warnings"):
+                    print("提示：" + "；".join(str(w) for w in prev.get("warnings")[:5]),
+                          file=sys.stderr)
+                if need_confirm and not confirmed:
+                    ans = input("确认上传到 SkillHub？[y/N] ").strip().lower()
+                    if ans not in ("y", "yes"):
+                        _emit(args, {"ok": False, "status": "cancelled", "preview": prev})
+                        return 1
+                    confirmed = True
+                if need_public and not public_ok:
+                    ans2 = input("公开/未列出将对所有人可见，再次输入 yes 确认：").strip().lower()
+                    if ans2 != "yes":
+                        _emit(args, {"ok": False, "status": "cancelled", "preview": prev})
+                        return 1
+                    public_ok = True
+            else:
+                _emit(args, {"ok": False, "code": "confirmation_required",
+                             "message": ("需要用户明确确认：先展示 preview（文件清单/scripts/可见性），"
+                                         "取得同意后加 --yes；公开/未列出还需 --confirm-public；"
+                                         "或 --dry-run 只看预览"),
+                             "preview": prev})
+                return 2
+        params = {"visibility": vis}
+        if confirmed:
+            params["confirm"] = "true"
+        if public_ok:
+            params["confirm_public"] = "true"
         _, data, _ = _request(args, "POST", "/v1/skills/publish",
-                              params={"visibility": args.visibility}, raw_body=blob,
-                              content_type="application/zip")
+                              params=params, raw_body=blob, content_type="application/zip")
         _emit(args, data)
         return 0
     if args.skill_cmd == "pull":
@@ -733,7 +785,8 @@ _COMPLETION_FLAGS = {
              "portfolio", "micro", "--date", "--compact", "--brief", "--sections", "--json"],
     "dataset": ["index", "daily", "eod", "--date", "--out", "--json"],
     "sse": ["--path", "--query", "--seconds", "--reconnect", "--json"],
-    "skill": ["init", "validate", "pack", "push", "pull", "install", "list", "--visibility", "--json"],
+    "skill": ["init", "validate", "pack", "push", "pull", "install", "list",
+              "--visibility", "--yes", "--confirm-public", "--dry-run", "--json"],
     "webhook": ["list", "create", "update", "delete", "test", "deliveries", "validate", "--json"],
     "snapshot": ["list", "get", "--pack", "--limit", "--offset", "--json"],
     "completion": ["bash", "zsh", "powershell"],
@@ -911,7 +964,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_skill)
     s = ssub.add_parser("push")
     s.add_argument("path")
-    s.add_argument("--visibility", choices=["private", "public"], default="private")
+    s.add_argument("--visibility", choices=["private", "unlisted", "public"], default="private")
+    s.add_argument("--yes", "-y", action="store_true",
+                   help="confirm upload after preview")
+    s.add_argument("--confirm-public", action="store_true",
+                   help="explicit second confirmation for unlisted/public")
+    s.add_argument("--dry-run", action="store_true", help="preview only; write nothing")
     s.set_defaults(func=cmd_skill)
     s = ssub.add_parser("pull")
     s.add_argument("slug")

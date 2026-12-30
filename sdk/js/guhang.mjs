@@ -326,6 +326,7 @@ export class GuhangClient {
   }
 
   submitFeedback({ category = "bug", message, severity = "normal", tool = "",
+                   confirm = false, contextConsent = false,
                    requestId = "", expected = "", actual = "", context = null } = {}) {
     const body = { category, message, severity };
     if (tool) body.tool = tool;
@@ -333,6 +334,8 @@ export class GuhangClient {
     if (expected) body.expected = expected;
     if (actual) body.actual = actual;
     if (context !== null && context !== undefined) body.context = context;
+    if (confirm === true) body.confirm = true;
+    if (contextConsent === true) body.context_consent = true;
     return this.post("/v1/feedback", body);
   }
 

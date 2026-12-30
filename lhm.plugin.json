@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.22.3",
+  "version": "0.23.0",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -1735,14 +1735,14 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单（默认返回 usage）；可选 sections=usage,quality,freshness（逗号分隔）按需读取数据质量/新鲜度块；新接入、换 Key 或怀疑权限问题时先调一次。",
+      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单（默认返回 usage 与精简授权偏好）；可选 sections=usage,quality,freshness,account（逗号分隔）按需读取数据质量/新鲜度/用户资料与 Agent 授权偏好（account）；新接入、换 Key、修改偏好或怀疑权限问题时先调一次。",
       "inputSchema": {
         "properties": {
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:usage|quality|freshness(?:,usage|quality|freshness)*)?$",
-            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness）"
+            "pattern": "^(?:usage|quality|freshness|account(?:,usage|quality|freshness|account)*)?$",
+            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness,account）"
           }
         },
         "type": "object"
@@ -2003,6 +2003,12 @@
           },
           "freshness": {
             "description": "freshness（工具业务字段，详见工具说明）"
+          },
+          "account": {
+            "description": "account（工具业务字段，详见工具说明）"
+          },
+          "account_preferences": {
+            "description": "account_preferences（工具业务字段，详见工具说明）"
           },
           "toolset": {
             "description": "toolset（工具业务字段，详见工具说明）"

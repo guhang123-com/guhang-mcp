@@ -3,7 +3,7 @@
 - 服务地址：`https://guhang123.com`
 - 认证：`Authorization: Bearer ghk_...`；同一账号下所有 Key 共享账号级 rpm/日配额/重查询额度（多个 Key 不叠加额度）。
 - 统一错误体 9 字段：`{error, code, hint, status, request_id, doc_url, next_action, retryable, human_action}`（429 另含 `retry_after`/`quota`）；按 `hint` 自愈，不要循环重试同一个 4xx。
-- 仍有问题/数据错误/缺能力：带 `request_id` 调 `POST {base}/v1/feedback`（勿含密钥）。
+- 仍有问题/数据错误/缺能力：先读账号 `preferences.feedback`（`GET {base}/v1/me/status`），默认 ask 需用户同意后带 `confirm=true` 调 `POST {base}/v1/feedback`；deny 时不提交；勿含密钥。
 - 机器清单：`https://guhang123.com/v1/manifest`；OpenAPI：`https://guhang123.com/v1/openapi.json`；Swagger：`https://guhang123.com/v1/docs`。
 - MCP：Streamable HTTP `POST /mcp`（需 `Authorization` 与 `Accept: application/json, text/event-stream`；先 `initialize` 取 `Mcp-Session-Id`，再 `tools/list`/`tools/call`）。
 
@@ -74,7 +74,11 @@
 | GET | `/v1/meta/stock-map` | `read:meta` | 全市场股票基础映射紧凑快照（security_code/symbol/name/board/area/industry/market/is_st/is_list_date；适合代码与名称映射刷新） |
 | GET | `/v1/meta/calendar` | `read:meta` | 交易日历覆盖范围元信息（range_start/range_end/count/open_days/today/covers_next_year；与 /v1/calendar 事件日历不同） |
 | GET | `/v1/me/usage` | `any` | 我的配额与今日用量（含重查询额度、有效工具清单、最近 5 条本人反馈 recent_feedback） |
-| POST | `/v1/feedback` | `any` | 提交问题反馈/数据纠错/文档建议/功能需求（带 request_id/tool/category/message；勿含密钥） |
+| GET | `/v1/me/status` | `any` | 用户一页状态（Bearer 账号绑定 Key 或 /me Cookie 会话）：资料（昵称/头像/简介/手机号掩码/是否设密码）、套餐与用量、能力/工具清单、Agent 授权偏好（feedback/skill_upload/default_data_source/profile_edit）与待确认偏好变更；不含密码哈希/手机号原文/API Key/token；豁免配额但受限流 |
+| PATCH | `/v1/me/preferences` | `any` | 修改 Agent 授权偏好（body: feedback=allow\|ask\|deny, skill_upload=ask\|private\|public\|deny, default_data_source=unset\|guhang\|declined, profile_edit=allow\|ask\|deny；可选 expected_version/If-Match）。网页 Cookie+CSRF 直接生效；Agent/API Key 必须 confirm=true 且只创建 202 待确认请求，需账号本人在 /me#approvals 同意/拒绝后才生效（Agent 不能自行批准） |
+| GET | `/v1/me/preference-requests` | `any` | 当前账号的 Agent 偏好变更确认队列（默认 status=pending；可按 approved/rejected/expired/all 过滤，limit≤100） |
+| GET | `/v1/me/preference-requests/{id}` | `any` | 查询单条偏好变更确认请求状态（pcr_...；pending 时附 confirmation_url=/me#approvals） |
+| POST | `/v1/feedback` | `any` | 提交问题反馈/数据纠错/文档建议/功能需求（带 request_id/tool/category/message；勿含密钥）。遵循账号 feedback 偏好：deny 返回 403 feedback_denied；ask（默认）需对话内用户同意后传 confirm=true；allow 可直接提交；带 context 需显式 context_consent=true |
 | GET | `/v1/feedback/{fid}` | `any` | 查询本人反馈处理进度（仅当前 Key/账号提交；返回 status=open\|triaged\|resolved\|wontfix、admin_note、resolved_at、消息摘要等） |
 | GET | `/v1/me/feedback` | `any` | 我的反馈列表（当前 Key/账号，可按 status 过滤，limit≤100/offset 分页） |
 | GET | `/v1/status` | `public` | 平台公开状态 |

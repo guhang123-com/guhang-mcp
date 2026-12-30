@@ -2,7 +2,7 @@
 name: guhang
 description: "A股盘中实时特征信息层（guhang）Agent Skill：盘中封板生命周期（首封/开板/回封）、封单额/封成比、开板回撤、同题材首封序位、情绪与题材联动、实时行情/SSE、涨停/连板、集合竞价、龙虎榜、新闻公告/研报/F10 检索与历史数据。提供实时特征优先的 REST/MCP 入口、任务路由、配额自查与连接自检；仅作只读数据与事实查询，不构成投资建议。"
 metadata:
-  version: "0.22.3"
+  version: "0.23.0"
   homepage: "https://guhang123.com"
 ---
 
@@ -38,7 +38,7 @@ A股盘中实时特征信息层：REST `/v1/*` + MCP `/mcp`（Streamable HTTP）
 - **配额与限流**：普通请求与重查询（场景包/分钟线归档/数据集/SSE/大 limit 或大时间窗）分别消耗 `X-RateLimit-*` 与 `X-Heavy-RateLimit-*`；超限 429 按 `Retry-After` 退避。查自己的额度/有效工具用 `GET https://guhang123.com/v1/me/usage` 或 MCP `get_selfcheck(sections="usage")`。
 - **实时数据**：少量代码用 `GET /v1/quote` 或 `get_quote`；全市场用 SSE `/v1/stream/full` 或 `/v1/stream/events` + `/v1/stream/market`，不要逐只轮询全市场。
 - **认证**：`Authorization: Bearer ghk_...`；MCP 客户端配置示例见 `references/rest-api.md`。
-- **反馈问题**：遇到工具报错、数据缺失/错误、文档不清或缺少能力，带上响应中的 `request_id`、`tool` 调用 `POST https://guhang123.com/v1/feedback`（`category=bug|data|docs|feature|other`，`message` 5~2000 字；勿提交 key/token/密码）；反馈会提交给管理员人工跟进。
+- **反馈问题**：遇到工具报错、数据缺失/错误、文档不清或缺少能力，先读账号反馈偏好（`GET https://guhang123.com/v1/me/status` 或 MCP `get_selfcheck(sections="account")` 的 `preferences.feedback`）：默认 `ask` 需先向用户展示反馈内容并取得明确同意，再带响应中的 `request_id`、`tool` 与 `"confirm": true` 调用 `POST https://guhang123.com/v1/feedback`（`category=bug|data|docs|feature|other`，`message` 5~2000 字）；`deny` 时不要提交；勿提交 key/token/密码，`context` 需用户同意并 `context_consent=true`。
 
 ## 文档导航（按需加载）
 
