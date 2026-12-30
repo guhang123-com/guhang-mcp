@@ -59,7 +59,7 @@
 | `code_attempts_exceeded` | 429 | 同一验证码错误次数过多 | 重新获取短信验证码后再试 |
 | `feedback_rate_limited` | 429 | 同一 Key 每日反馈数量达上限 | 合并重复反馈，明日再试 |
 | `lead_rate_limited` | 429 | 升级线索提交过于频繁 | 稍后再试，或直接邮件联系 support@guhang123.com |
-| `key_not_recoverable` | 409 | 旧格式 Key 无法恢复明文（仅支持重新复制/轮换） | 在 /me 轮换该 Key 并更新客户端配置 |
+| `key_not_recoverable` | 409 | 仅保留掩码/旧版 Key 无法恢复明文（仍可正常调用） | 可新建 Key 用于复制/调试（不影响原 Key）；如确需替换当前 Key 再使用刷新（旧 Key 会立即失效） |
 | `key_op_rate_limited` | 429 | Key 管理操作过于频繁 | 读取 Retry-After 后重试 |
 | `reveal_rate_limited` | 429 | Key 明文查看过于频繁 | 读取 Retry-After 后重试 |
 | `key_admin_disabled` | 403 | Key 被管理员停用 | 联系 support@guhang123.com 或新建账号 Key |
