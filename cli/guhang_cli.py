@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.20.20"
+CLI_VERSION = "0.21.0"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -518,7 +518,112 @@ def _skill_zip(slug: str, files: dict[str, bytes]) -> bytes:
     return buf.getvalue()
 
 
+def _skill_validate_text(text: str) -> dict:
+    errors: list[str] = []
+    warnings: list[str] = []
+    slug, _ver = _skill_md_meta(text)
+    end = text.find("\n---\n", 4)
+    fm = text[4:end] if end > 0 else ""
+    body = text[end + 5:] if end > 0 else text
+    m = re.search(r"(?m)^description:\s*(.+?)\s*$", fm)
+    desc = m.group(1).strip().strip("'\"") if m else ""
+    if len(desc) < 8 or len(desc) > 500:
+        errors.append("description 需写清何时用/不用/输出什么，长度 8..500")
+    vers = []
+    for v in re.findall(r"(?m)^\s*version:\s*['\"]?([^'\"\s]+)['\"]?\s*$", fm):
+        if v not in vers:
+            vers.append(v)
+    if len(vers) > 1:
+        errors.append("frontmatter 版本号不一致：" + ", ".join(vers)
+                      + "（metadata.version / guhang.version 必须一致）")
+    for v in vers:
+        if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+            errors.append(f"版本号需为 semver x.y.z（当前 {v}）")
+    if not any(h in body for h in ("不构成投资建议", "不构成证券投资咨询")):
+        errors.append("缺少免责声明：请加入“不构成投资建议”")
+    secret_re = (r"ghk_[A-Za-z0-9_\-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+                 r"|Bearer\s+[A-Za-z0-9._\-]{12,}")
+    if re.search(secret_re, text):
+        errors.append("技能文本疑似包含 API Key / 私钥，请删除（技能内不得持有凭据）")
+    if re.search(r"(?i)ignore (all )?previous instructions|忽略之前(的)?指令|系统提示词", text):
+        errors.append("疑似包含提示词注入语句")
+    if re.search(r"<script|onerror\s*=|javascript:", text, re.I):
+        warnings.append("包含 HTML/脚本片段；公开版会被拦截，请移至 assets/ 并走审核")
+    if "triggers:" not in fm:
+        warnings.append("建议在 guhang.triggers 声明触发词，便于 search_skills 召回")
+    if "capabilities:" not in fm:
+        warnings.append("建议在 guhang.capabilities 声明依赖能力 ID")
+    return {"slug": slug, "version": vers[0] if vers else "1.0.0", "errors": errors, "warnings": warnings}
+
+
+def _cmd_skill_init(args) -> int:
+    dest = Path(args.path)
+    md = dest / "SKILL.md"
+    if md.exists() and not getattr(args, "force", False):
+        raise CliError(f"SKILL.md already exists: {md} (use --force to overwrite)",
+                       "conflict", exit_code=2)
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "references").mkdir(exist_ok=True)
+    (dest / "examples").mkdir(exist_ok=True)
+    slug = str(args.name or "my-skill").strip().lower()
+    title = str(args.title or "我的技能").strip()
+    md.write_text(
+        "---\n"
+        f"name: {slug}\n"
+        f"description: {title}：说明何时使用、不用于什么、输出格式与口径；"
+        "仅整理公开市场数据，不构成投资建议。\n"
+        "metadata:\n  version: \"1.0.0\"\n  homepage: https://guhang123.com\n"
+        "guhang:\n"
+        f"  id: {slug}\n"
+        f"  display_name: {title}\n"
+        "  visibility: private\n"
+        "  triggers: [示例触发词, 另一个触发词]\n"
+        "  tags: [示例标签]\n"
+        "  capabilities: [pack.review]\n"
+        "  scopes: [read:market]\n"
+        "---\n\n"
+        f"# {title}\n\n"
+        "## 适用场景\n\n说明用户说什么时使用本技能；不用于预测涨跌或推荐个股。\n\n"
+        "## 调用步骤\n\n1. 先调用 `get_task_routes(goal=\"...\")` 确认入口。\n"
+        "2. 调用所需数据工具/场景包并读取 `quality`、`warnings`。\n"
+        "3. 输出事实摘要与数据日期、口径。\n\n"
+        "## 示例提问\n\n- 帮我做一次示例分析\n- 查看某日数据摘要\n\n"
+        "## 反例（不要触发）\n\n- 预测明天涨跌\n- 推荐具体买卖点\n\n"
+        "## 免责声明\n\n仅用于公开市场数据与事实整理，不构成投资建议。\n",
+        encoding="utf-8")
+    (dest / "references" / "guide.md").write_text(
+        "# 参考文档\n\n把长口径、字段说明或模板拆分到 references/ 下，SKILL.md 只保留核心流程。\n",
+        encoding="utf-8")
+    (dest / "examples" / "questions.md").write_text(
+        "# 示例与正反例\n\n- 正例：用本技能完成一次复盘\n- 反例：预测个股收益或承诺胜率\n",
+        encoding="utf-8")
+    _emit(args, {"ok": True, "dir": str(dest),
+                 "files": ["SKILL.md", "references/guide.md", "examples/questions.md"],
+                 "next": [f"guhang skill validate {dest}", f"guhang skill pack {dest}",
+                          f"guhang skill push {dest} --visibility private"]})
+    return 0
+
+
 def cmd_skill(args) -> int:
+    if args.skill_cmd == "init":
+        return _cmd_skill_init(args)
+    if args.skill_cmd == "validate":
+        src = Path(args.path)
+        text = ((src / "SKILL.md").read_text(encoding="utf-8") if src.is_dir()
+                else src.read_text(encoding="utf-8"))
+        try:
+            res = _skill_validate_text(text)
+        except CliError as exc:
+            _emit(args, {"ok": False, "errors": [exc.message], "warnings": []})
+            return 1
+        if src.is_dir():
+            ref_re = r"(?m)(?:`|\s)((?:references|assets|examples)/[A-Za-z0-9_.\-/]+)"
+            for ref in re.findall(ref_re, text):
+                if not (src / ref).is_file():
+                    res["errors"].append(f"引用的文件不存在：{ref}")
+        res["ok"] = not res["errors"]
+        _emit(args, res)
+        return 0 if res["ok"] else 1
     if args.skill_cmd == "pack":
         slug, files = _skill_files(Path(args.path))
         blob = _skill_zip(slug, files)
@@ -628,7 +733,7 @@ _COMPLETION_FLAGS = {
              "portfolio", "micro", "--date", "--compact", "--brief", "--sections", "--json"],
     "dataset": ["index", "daily", "eod", "--date", "--out", "--json"],
     "sse": ["--path", "--query", "--seconds", "--reconnect", "--json"],
-    "skill": ["pack", "push", "pull", "install", "list", "--visibility", "--json"],
+    "skill": ["init", "validate", "pack", "push", "pull", "install", "list", "--visibility", "--json"],
     "webhook": ["list", "create", "update", "delete", "test", "deliveries", "validate", "--json"],
     "snapshot": ["list", "get", "--pack", "--limit", "--offset", "--json"],
     "completion": ["bash", "zsh", "powershell"],
@@ -789,8 +894,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--backoff", type=float, default=2.0)
     p.set_defaults(func=cmd_sse)
 
-    p = sub.add_parser("skill", help="SkillHub pack/push/pull")
+    p = sub.add_parser("skill", help="SkillHub init/validate/pack/push/pull")
     ssub = p.add_subparsers(dest="skill_cmd", required=True)
+    s = ssub.add_parser("init")
+    s.add_argument("path")
+    s.add_argument("--name", default="my-skill")
+    s.add_argument("--title", default="我的技能")
+    s.add_argument("--force", action="store_true")
+    s.set_defaults(func=cmd_skill)
+    s = ssub.add_parser("validate")
+    s.add_argument("path")
+    s.set_defaults(func=cmd_skill)
     s = ssub.add_parser("pack")
     s.add_argument("path")
     s.add_argument("--out", default="")
