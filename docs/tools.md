@@ -4,7 +4,7 @@
 > 任务入口：`get_task_routes` → `get_daily_review` / `get_limit_ladder` / `get_stock_brief` / `get_intraday_overview`。
 
 - **`get_task_routes`**（any）：任务路由：按需求返回首选工具、first_call 与 REST/CLI 兜底；不确定入口先调本工具
-- **`get_selfcheck`**（any）：连接/权限/配额/版本与工具清单（默认 usage）；sections=usage,quality,freshness 可选
+- **`get_selfcheck`**（any）：连接/权限/配额/版本/工具清单与探索度（默认 usage+exploration 摘要）；sections=usage,quality,freshness,account,exploration（完整能力 checklist）
 - **`search_meta`**（any）：元数据搜索：按关键词找表/字段/口径（先搜后查）
 - **`describe_table`**（any）：表结构+中文口径+单位+3行样例；特殊 table=features/definitions 查看特征字典与平台口径
 - **`query_market`**（read:market）：通用查询 market.* 表（date/区间、code/codes≤200、filter 逗号=AND 兼容 and、sort/order 任意字段排序、fields 投影、limit/offset/签名游标）

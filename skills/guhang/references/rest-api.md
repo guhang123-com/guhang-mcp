@@ -63,7 +63,7 @@
 | GET | `/v1/search` | `read:news\|read:market\|read:f10` | 内容混合检索（新闻/公告/研报/F10/公共新闻）：关键词+向量RRF，支持 sources/date_from/date_to/code 过滤；向量不可用自动降级 lexical |
 | GET | `/v1/content/announcement` | `read:market` | 公告 PDF 抽取全文（url 或 doc_id；status=ok\|empty\|failed；未抓取 404+hint；支持 max_chars/offset 分页，返回 truncated/next_offset/returned_chars/total_chars） |
 | GET | `/v1/content/research` | `read:market` | 研报 PDF 抽取全文（url 或 doc_id；status=ok\|empty\|failed；未抓取 404+hint；支持 max_chars/offset 分页，返回 truncated/next_offset/returned_chars/total_chars） |
-| GET | `/v1/meta/selfcheck` | `any` | 连接自检：服务/数据库/语义层/权限/有效工具/重查询额度/版本与升级链接 |
+| GET | `/v1/meta/selfcheck` | `any` | 连接自检：服务/数据库/语义层/权限/有效工具/重查询额度/版本与升级链接；含 exploration 探索度（pct/used/total/last_used/next_explorations/checklist）与 feedback 提交指引（REST POST /v1/feedback） |
 | GET | `/v1/meta/table/{name}` | `read:market\|l1\|news` | 表结构 + 语义口径 + 3 行样例（agent 必先调用） |
 | GET | `/v1/meta/definitions` | `read:*` | 平台口径定义（代码/日期/单位/复权/涨跌停/采样边界等） |
 | GET | `/v1/meta/freshness` | `read:meta` | 数据新鲜度总览（L1/同步/新闻/F10/各表最新日期 + post_close_sla 盘后 SLA：各数据集 ready/pending/late、expected_trade_date、ready_at、latest_date、coverage + history_backfill：daily/adjust_factors 历史回补阶段 P1 近3年/P2 近4年/P3 近5年、当前 earliest、计划盘后窗口与状态） |
@@ -145,7 +145,7 @@
 | 工具 | Scope | 说明 |
 |---|---|---|
 | `get_task_routes` | `any` | 任务路由：按需求返回首选工具、first_call 与 REST/CLI 兜底；不确定入口先调本工具 |
-| `get_selfcheck` | `any` | 连接/权限/配额/版本与工具清单（默认 usage）；sections=usage,quality,freshness 可选 |
+| `get_selfcheck` | `any` | 连接/权限/配额/版本/工具清单与探索度（默认 usage+exploration 摘要）；sections=usage,quality,freshness,account,exploration（完整能力 checklist） |
 | `search_meta` | `any` | 元数据搜索：按关键词找表/字段/口径（先搜后查） |
 | `describe_table` | `any` | 表结构+中文口径+单位+3行样例；特殊 table=features/definitions 查看特征字典与平台口径 |
 | `query_market` | `read:market` | 通用查询 market.* 表（date/区间、code/codes≤200、filter 逗号=AND 兼容 and、sort/order 任意字段排序、fields 投影、limit/offset/签名游标） |

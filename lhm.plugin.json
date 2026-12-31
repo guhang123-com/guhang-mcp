@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.23.6",
+  "version": "0.23.7",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -1750,14 +1750,14 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单（默认返回 usage 与精简授权偏好）；可选 sections=usage,quality,freshness,account（逗号分隔；fresh 为 freshness 别名）按需读取数据质量/新鲜度/用户资料与 Agent 授权偏好（account）；新接入、换 Key、修改偏好或怀疑权限问题时先调一次。",
+      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单、探索度与能力清单（默认返回 usage、exploration 摘要、最后使用与精简授权偏好）；可选 sections=usage,quality,freshness,account,exploration（逗号分隔；fresh 为 freshness 别名）按需读取数据质量/新鲜度/用户资料与授权偏好/完整能力清单 checklist；新接入、换 Key、修改偏好、想知道还有哪些能力没用过或怀疑权限问题时先调一次。反馈不走 MCP 写工具（保持 15 个只读工具），用 REST POST /v1/feedback（见 feedback 字段）。",
       "inputSchema": {
         "properties": {
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:usage|quality|freshness|account(?:,usage|quality|freshness|account)*)?$",
-            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness,account）"
+            "pattern": "^(?:usage|quality|freshness|account|exploration(?:,usage|quality|freshness|account|exploration)*)?$",
+            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness,account,exploration）"
           }
         },
         "type": "object"
@@ -2024,6 +2024,12 @@
           },
           "account_preferences": {
             "description": "account_preferences（工具业务字段，详见工具说明）"
+          },
+          "exploration": {
+            "description": "exploration（工具业务字段，详见工具说明）"
+          },
+          "feedback": {
+            "description": "feedback（工具业务字段，详见工具说明）"
           },
           "toolset": {
             "description": "toolset（工具业务字段，详见工具说明）"
