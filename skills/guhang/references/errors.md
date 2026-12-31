@@ -8,10 +8,11 @@
 | `rate_limited` | 429 | 超过 rpm 或日配额 | 读取 Retry-After 秒后再试；降低 limit / 减少并发；或查看 /pricing#lead 升级套餐 |
 | `heavy_rate_limited` | 429 | 超过重查询独立限流（场景包 / 分钟线归档 / 大结果导出 / 大 limit / 大时间窗 / SSE / 内容检索） | 读取 Retry-After 与 X-Heavy-RateLimit-* 头；降低 limit/时间窗、缩小查询范围或稍后重试 |
 | `busy` | 503 | 缓存装载繁忙或数据库连接池短暂过载 | 读取 Retry-After 后重试；降低并发/缩小查询范围 |
-| `bad_date` | 400 | date 不是 8 位 YYYYMMDD | 改为 YYYYMMDD 或 YYYY-MM-DD，例如 20261218 / 2026-12-18 |
+| `bad_date` | 400 | 日期格式非法或日期不存在（统一支持 YYYYMMDD 与 YYYY-MM-DD） | 改为 YYYYMMDD 或 YYYY-MM-DD（两种格式等价），例如 20261218 / 2026-12-18 |
 | `bad_symbol` | 400 | 单代码校验失败（bars/minute/limit 等按单 symbol 查询）；/v1/quote 等批量接口会忽略非法代码并在 missing 中列出（HTTP 200） | 股票示例 600519 / 600519.SH / sh600519；特色指数示例 883957 / 883957.CI；重查询请检查 missing 列表 |
 | `bad_request` | 400 | 参数缺失/格式非法/超范围（表名/枚举/limit/days/offset 等） | 按 hint 修正参数；表名只允许 [a-z0-9_]；越界参数不再静默截断而是返回 400 |
 | `not_found` | 404 | 表不存在 / 该日期无数据（可能非交易日或尚未聚合） | 调用 /v1/meta/freshness 查看 trade_date 与最新数据日期；非交易日换最近交易日 |
+| `no_matches` | 404 | 该日期有数据，但筛选/过滤条件无命中（如 /v1/screen、/v1/lhb 等） | 放宽或修正 filter/sort/日期条件后重试；先用 /v1/meta/freshness 确认日期已有数据；无命中不是服务异常 |
 | `method_not_allowed` | 405 | 路径不支持该 HTTP 方法 | 数据查询端点均为 GET；POST 仅用于 /v1/stream/ticket、/v1/feedback、/v1/webhooks*、/v1/skills*、/v1/register/*、/v1/trial/register、/v1/claim/*、/v1/auth/*、/v1/account/*、/v1/upgrade-leads 等少量入口与 /mcp（/v1/apply 已 410） |
 | `unsupported_media_type` | 415 | POST /v1/stream/ticket 或 POST /mcp 携带的 Content-Type 非 application/json（缺省 Content-Type 时按 application/json 处理） | 发送 header Content-Type: application/json |
 | `payload_too_large` | 413 | 请求体超过 2MB 上限（统一返回错误信封） | 减小 JSON body；/mcp 超过 2MB 返回 JSON-RPC 413 |
@@ -70,7 +71,7 @@
 | `invite_code_failed` | 500 | 邀请码生成失败（系统内部异常） | 稍后重试或联系 support@guhang123.com；注册时无效邀请码不阻断注册 |
 | `invite_rate_limited` | 429 | 邀请绑定尝试过于频繁 | 稍后再试 |
 | `invite_not_found` | 404 | 邀请码不存在或已失效 | 向邀请人重新获取邀请码 |
-| `data_not_ready` | 409 | 该日期数据尚未生成/未到构建窗口（如 /v1/breadth 当日盘后尚未构建） | 稍后重试，或查看报错中的 available_range 改查已生成日期；非交易日换最近交易日 |
+| `data_not_ready` | 409 | 该日期数据尚未生成/未到构建窗口（如 /v1/breadth、/v1/lhb、/v1/screen、/v1/board-flow 当日盘后尚未构建）；可重试，响应含 latest_available_date/available_range/retry_after | 按 Retry-After/retry_after 等待后重试（数据盘后构建完成即可用），或改用 latest_available_date/available_range 内已生成日期；非交易日换最近交易日 |
 | `budget_too_small` | 400 | MCP per-call budget_bytes 低于保留最小业务字段所需值 | 将 budget_bytes 提高到错误信封 min_budget 以上（2048..65536），或缩小查询范围/fields |
 | `conflict` | 409 | 资源状态冲突（重复创建/状态不允许当前操作） | 刷新当前状态后重试 |
 | `gone` | 410 | 接口或资源已下线 | 查看 /v1/agent-guide.md 与 /changelog 获取替代入口 |

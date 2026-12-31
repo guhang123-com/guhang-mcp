@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.23.7",
+  "version": "0.23.8",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -646,8 +646,8 @@
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:market|limits|themes|indices|lhb|moneyflow_top|calendar(?:,market|limits|themes|indices|lhb|moneyflow_top|calendar)*)?$",
-            "description": "逗号分隔的块名（可组合，如 market,limits；可用：market,limits,themes,indices,lhb,moneyflow_top,calendar）"
+            "pattern": "^(?:(?:market|limits|themes|indices|lhb|moneyflow_top|moneyflow|calendar)(?:,(?:market|limits|themes|indices|lhb|moneyflow_top|moneyflow|calendar))*)?$",
+            "description": "逗号分隔的块名（可组合，如 market,limits；可用：market,limits,themes,indices,lhb,moneyflow_top,moneyflow,calendar）"
           }
         },
         "type": "object"
@@ -949,7 +949,7 @@
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:live|sentiment(?:,live|sentiment)*)?$",
+            "pattern": "^(?:(?:live|sentiment)(?:,(?:live|sentiment))*)?$",
             "description": "逗号分隔的块名（可组合，如 live,sentiment；可用：live,sentiment）"
           }
         },
@@ -1220,7 +1220,7 @@
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:summary|ups|broken|downs|ladder|ladder_groups|promotion|yesterday_premium|live|intraday(?:,summary|ups|broken|downs|ladder|ladder_groups|promotion|yesterday_premium|live|intraday)*)?$",
+            "pattern": "^(?:(?:summary|ups|broken|downs|ladder|ladder_groups|promotion|yesterday_premium|live|intraday)(?:,(?:summary|ups|broken|downs|ladder|ladder_groups|promotion|yesterday_premium|live|intraday))*)?$",
             "description": "逗号分隔的块名（可组合，如 summary,ups；可用：summary,ups,broken,downs,ladder,ladder_groups,promotion,yesterday_premium,live,intraday）"
           }
         },
@@ -1750,14 +1750,14 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单、探索度与能力清单（默认返回 usage、exploration 摘要、最后使用与精简授权偏好）；可选 sections=usage,quality,freshness,account,exploration（逗号分隔；fresh 为 freshness 别名）按需读取数据质量/新鲜度/用户资料与授权偏好/完整能力清单 checklist；新接入、换 Key、修改偏好、想知道还有哪些能力没用过或怀疑权限问题时先调一次。反馈不走 MCP 写工具（保持 15 个只读工具），用 REST POST /v1/feedback（见 feedback 字段）。",
+      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单、探索度与能力清单（默认返回 usage、exploration 摘要、最后使用与精简授权偏好）；可选 sections=usage,quality,freshness,account,exploration 或 sections=full（逗号分隔；fresh 为 freshness 别名）按需读取数据质量/新鲜度/用户资料与授权偏好/完整能力清单 checklist；新接入、换 Key、修改偏好、想知道还有哪些能力没用过或怀疑权限问题时先调一次。反馈不走 MCP 写工具（保持 15 个只读工具），用 REST POST /v1/feedback（见 feedback 字段）。",
       "inputSchema": {
         "properties": {
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:usage|quality|freshness|account|exploration(?:,usage|quality|freshness|account|exploration)*)?$",
-            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness,account,exploration）"
+            "pattern": "^(?:(?:usage|quality|freshness|account|exploration|full|fresh)(?:,(?:usage|quality|freshness|account|exploration|full|fresh))*)?$",
+            "description": "逗号分隔的块名（可组合，如 usage,quality；可用：usage,quality,freshness,account,exploration,full,fresh）"
           }
         },
         "type": "object"
@@ -2442,7 +2442,7 @@
           "sections": {
             "default": "",
             "type": "string",
-            "pattern": "^(?:quote|valuation|f10|financials|shareholders|news|announcements|micro|stocks|counts|missing|market_state|pagination(?:,quote|valuation|f10|financials|shareholders|news|announcements|micro|stocks|counts|missing|market_state|pagination)*)?$",
+            "pattern": "^(?:(?:quote|valuation|f10|financials|shareholders|news|announcements|micro|stocks|counts|missing|market_state|pagination)(?:,(?:quote|valuation|f10|financials|shareholders|news|announcements|micro|stocks|counts|missing|market_state|pagination))*)?$",
             "description": "逗号分隔的块名（可组合，如 quote,valuation；可用：quote,valuation,f10,financials,shareholders,news,announcements,micro,stocks,counts,missing,market_state,pagination）"
           },
           "limit": {
@@ -3019,7 +3019,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "通用查询 market.* 表：table 必填；可选 date=YYYYMMDD（兼容 YYYY-MM-DD）或 start_date/end_date、code（单代码）或 codes（逗号分隔≤200，多股历史批量，二者不可同时传）、filter（如 limit=U 或 float_date>=20250101；逗号=AND，也兼容 and 关键字，不支持 OR）、sort/order（可选任意表字段排序，order=asc|desc；自定义排序暂不支持 cursor）、fields（列投影，如 security_code,name,close）、limit≤2000、offset≤50000；has_more 时用 next_offset 或签名 next_cursor 翻页（cursor 与 offset 互斥）。先 search_meta/describe_table 确认字段与单位；limit>100 或深翻页消耗重查询额度。样例：table='daily'、codes='300308.SZ,300502.SZ'、start_date/end_date、fields='security_code,name,close'。",
+      "description": "通用查询 market.* 表：table 必填；可选 date=YYYYMMDD（兼容 YYYY-MM-DD）或 start_date/end_date、code（单代码）或 codes（逗号分隔≤200，多股历史批量，二者不可同时传）、filter（如 limit=U 或 float_date>=20250101；逗号=AND，也兼容 and 关键字，不支持 OR）、sort/order（可选任意表字段排序，order=asc|desc；自定义排序暂不支持 cursor）、fields（列投影，如 security_code,close,pct_chg）、limit≤2000、offset≤50000；has_more 时用 next_offset 或签名 next_cursor 翻页（cursor 与 offset 互斥）。先 search_meta/describe_table 确认字段与单位；limit>100 或深翻页消耗重查询额度。样例：table='daily'、codes='300308.SZ,300502.SZ'、start_date/end_date、fields='security_code,close,pct_chg'。",
       "inputSchema": {
         "properties": {
           "table": {

@@ -2,7 +2,7 @@
 name: guhang
 description: "A股盘中实时特征信息层（guhang）Agent Skill：盘中封板生命周期（首封/开板/回封）、封单额/封成比、开板回撤、同题材首封序位、情绪与题材联动、实时行情/SSE、涨停/连板、集合竞价、龙虎榜、新闻公告/研报/F10 检索与历史数据。提供实时特征优先的 REST/MCP 入口、任务路由、配额自查与连接自检；仅作只读数据与事实查询，不构成投资建议。"
 metadata:
-  version: "0.23.7"
+  version: "0.23.8"
   homepage: "https://guhang123.com"
 ---
 
@@ -34,7 +34,7 @@ A股盘中实时特征信息层：REST `/v1/*` + MCP `/mcp`（Streamable HTTP）
 - **盘中优先**：用户问“现在盘中/封板/开板回封/封单/情绪/题材联动”先用 `get_intraday_overview`（总览，sections="live"/"sentiment" 追加特征/情绪）与 `get_limit_ladder(sections="live")`；收盘后复盘/个股/事件流用 `get_daily_review` / `get_stock_brief` / `search_content`。
 - **先搜后查**：`search_meta(q)` 找候选 → `describe_table` 看中文口径/单位/坑/样例 → `query_market`；口径定义看 `references/definitions.md`。
 - **数据不足如实说明**：场景包/列表响应带 `quality{}`（status/ok/usable/blocking）、`warnings`、`date_note`、`has_more`、`snapshot_id`；缺失数据为 null 并写入 warnings，不要编造。
-- **默认参数**：日期 `YYYYMMDD`（Asia/Shanghai）；代码支持 `600519` / `600519.SH` / `sh600519`；默认返回已截断，按 `has_more`/`offset`/`next_before_id`/`limit` 翻页。
+- **默认参数**：日期 `YYYYMMDD` 或 `YYYY-MM-DD`（两者等价，Asia/Shanghai）；代码支持 `600519` / `600519.SH` / `sh600519`；默认返回已截断，按 `has_more`/`offset`/`next_before_id`/`limit` 翻页。
 - **配额与限流**：普通请求与重查询（场景包/分钟线归档/数据集/SSE/大 limit 或大时间窗）分别消耗 `X-RateLimit-*` 与 `X-Heavy-RateLimit-*`；超限 429 按 `Retry-After` 退避。查自己的额度/有效工具用 `GET https://guhang123.com/v1/me/usage` 或 MCP `get_selfcheck(sections="usage")`。
 - **实时数据**：少量代码用 `GET /v1/quote` 或 `get_quote`；全市场用 SSE `/v1/stream/full` 或 `/v1/stream/events` + `/v1/stream/market`，不要逐只轮询全市场。
 - **认证**：`Authorization: Bearer ghk_...`；MCP 客户端配置示例见 `references/rest-api.md`。

@@ -8,10 +8,14 @@
   - `f10`（market.company_profile F10 文本分块）→ `read:f10`
   - `research`（market.research_reports 最近 90 天研报标题/机构/行业 + 已抓取全文）→ `read:market`
   - `anns`（market.announcement_list 最近 14 天公告标题 + 已抓取全文前 8k 字）→ `read:market`
-- 过滤：`date_from` / `date_to`（YYYYMMDD，按 `doc_date`）、`code`（6 位 A 股代码，仅对有 `security_code` 的来源生效：f10/research/anns）。
+- 过滤：`date_from` / `date_to`（YYYYMMDD 或 YYYY-MM-DD，按 `doc_date`）、`code`（6 位 A 股代码，仅对有 `security_code` 的来源生效：f10/research/anns）。
 - 分页：`limit<=50`（默认 10，>20 消耗重查询额度）、`offset<=100`，`offset+limit<=120`；返回 `has_more`。
-- 返回结果字段：`source`（news/announcement/research/f10/archive）、`source_table`、`content_doc_id`、`chunk_no`、`security_code`、`title`、`snippet`、`url`、`source_name`、`date`、`doc_ts`、`importance`、`score`（RRF）、`matched_by`（keyword/vector）、`keyword_rank`、`vector_rank`、`vector_score`。
+- 返回结果字段：`source`、`source_type`（news/announcement/research/f10/archive）、`source_table`、`content_doc_id`、`content_readable`（是否可读全文）、`read_hint`（下一步怎么读全文）、`chunk_no`、`security_code`、`title`、`snippet`、`url`（可为 `null`）、`source_name`、`date`、`doc_ts`、`importance`、`score`（RRF）、`matched_by`（keyword/vector）、`keyword_rank`、`vector_rank`、`vector_score`。
+- 可读性：公告/研报/F10 的 `content_readable=true`（凭 `content_doc_id` 调 `get_content_text` 读全文）；`news`/`archive` 仅标题/摘要，`content_readable=false`、`read_hint` 提示改用 `title`/`snippet`/`url` 或 `/v1/news`，不支持全文接口。
 - 降级与覆盖提示：向量模型未就绪/生成失败时 `mode_used=lexical`、`embedding.degraded=true` 且 `warnings` 说明；`embedding.index_coverage` 给出每个来源已索引文档数/最新日期/源最新日期，索引为空或落后源最新日期会写入 `warnings`，此时公告/研报自动改用源表关键词补充检索（`embedding.direct_fallback_sources`）并隐藏过期向量命中；语义相似不代表事实核验，必须核对原文、来源和日期。
-- 公告/研报正文：`GET /v1/content/announcement|research?url=...&max_chars=6000&offset=0` 或 MCP `get_content_text`（url/doc_id，max_chars 默认 2000，上限 20000）读取已抓取的 PDF 全文；
-  响应含 `truncated/returned_chars/total_chars/next_offset`，用 `offset=next_offset` 续取；未抓取时返回 404+hint，用 `url` 访问原文兜底；`status=empty` 表示扫描件 PDF 无文本层；语义检索命中片段不等于事实核验。
+- 公告/研报/F10 正文：REST 公告/研报用 `GET /v1/content/announcement|research?url=...`（或 `doc_id`/`content_doc_id`，`max_chars` 默认 6000，上限 20000，`offset` 续取）；F10 用 `GET /v1/f10/{code}?section=profile|company|finance|operate`；MCP 统一用 `get_content_text`（`url` 或 `doc_id`/`content_doc_id` 二选一，`max_chars` 默认 2000，上限 20000）：
+  - 省略 `source` 时自动识别：`a_...`=公告、`r_...`=研报、`<6位代码>:<section>`（如 `600519:company`）=F10（等价 `source="f10"`）；
+  - `news`/`archive` 不支持 `get_content_text` 全文（会返回可操作的 `bad_request` 提示），请用 `title`/`snippet`/`url` 或 `/v1/news`；
+  - 响应含 `truncated/returned_chars/total_chars/next_offset`，用 `offset=next_offset` 续取；未抓取时返回 404+hint，用 `url` 访问原文兜底；`status=empty` 表示扫描件 PDF 无文本层；语义检索命中片段不等于事实核验。
+  - 权限：公告/研报正文需 `read:market`，F10 需 `read:f10`。
 - 索引覆盖与状态：平台持续增量更新内容索引；`get_selfcheck` 返回 `search_index` 检查与覆盖提示。

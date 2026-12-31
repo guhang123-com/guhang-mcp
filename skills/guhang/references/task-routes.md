@@ -22,4 +22,6 @@
 | 连接自检 / 配额与权限 | 检查连接是否正常 / 我的 key 能调用哪些工具 / 我的 key 能用哪些工具、配额 / 剩余额度还有多少 | `get_selfcheck` | `GET /v1/meta/selfcheck` | `get_task_routes` | `any` | 返回连接、权限、配额、工具清单与版本；sections=quality,freshness 可附数据质量/新鲜度摘要。 |
 | 盘中高频盯盘 / SSE 实时流 | 连续推送封板开板事件 / 订阅自选股实时行情变化 / 全市场 3 秒快照流 | `` | `SSE /v1/stream/events (ticket: POST /v1/stream/ticket)` | `get_intraday_overview` | `read:l1` | 高频推送走 SSE（非 MCP）：先 POST /v1/stream/ticket，再连 /v1/stream/{full,quotes,market,events}；MCP 侧可轮询 get_intraday_overview。 |
 
+内容检索路由：看 `search_content` 结果的 `source_type/content_readable/read_hint`；`news`/`archive` 仅标题/摘要不可全文读取，公告/研报/F10 可凭 `content_doc_id` 调 `get_content_text` 读全文。
+
 通用顺序：路由 → 场景包/主入口 → 缺字段先 `search_meta` → `describe_table` → `query_market` → 检查 `quality.status/usable` 与 `warnings/has_more`。

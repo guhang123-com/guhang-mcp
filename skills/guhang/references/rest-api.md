@@ -30,7 +30,7 @@
 | GET | `/v1/intraday/daily` | `read:l1` | 正式盘中/当日 OHLCV 聚合：open=09:30 首根连续竞价1min bar开盘（排除09:15-09:29竞价虚拟价，缺失回退09:30后首帧快照open），high/low=快照累计，close=最新价，vol=手，amount=元，pre_close/change/pct_chg，不复权；支持 codes≤200 批量、limit/offset；返回 market_state/is_intraday/is_final/as_of/units/note；非交易时段或快照>60s 标 is_stale。标准示例：GET /v1/intraday/daily?codes=600519,000001.SZ；收盘后官方口径用 /v1/query/market?table=daily&codes=...&start_date=&end_date= |
 | GET | `/v1/market` | `read:l1` | 当日市场概览（涨跌家数/成交额 + indices 核心宽基实时快照，闭市回退日线） |
 | GET | `/v1/rank` | `read:l1` | 榜单：seal 封单榜 / press 跌停封单 / amount 成交额榜 |
-| GET | `/v1/query/market` | `read:market` | 通用查询 market.* 表（table, date 或 start_date/end_date, code 或 codes≤200, filter=col=value/col>=value, fields=列投影, limit≤2000（>100 或 offset/游标累计≥1000 计重查询）, offset≤50000；有日期列时按 日期列 DESC + 代码 ASC 稳定排序；has_more/next_offset/next_cursor（keyset 游标，与 offset 互斥）精确翻页；code/codes 互斥；stock_profiles 附带 history_start/history_end/history_days/listing_days；limit_reason_list 当日官方未入库时自动并入盘中实时涨停原因，见 intraday_live_note） |
+| GET | `/v1/query/market` | `read:market` | 通用查询 market.* 表（table, date 或 start_date/end_date, code 或 codes≤200, filter=col=value/col>=value, fields=列投影, sort/order 任意字段排序, limit≤2000（>100 或 offset/游标累计≥1000 计重查询）, offset≤50000；有日期列时默认按 日期列 DESC + 代码 ASC 稳定排序，传 sort/order 可自定义排序（自定义排序不支持 cursor）；has_more/next_offset/next_cursor（keyset 游标，与 offset 互斥）精确翻页；code/codes 互斥；stock_profiles 附带 history_start/history_end/history_days/listing_days；limit_reason_list 当日官方未入库时自动并入盘中实时涨停原因，见 intraday_live_note） |
 | GET | `/v1/hot` | `read:market` | 热榜最新快照 |
 | GET | `/v1/news` | `read:news` | 新闻/快讯/公告（hours/source/keyword/codes/date_from/date_to/session=tonight/limit≤200/offset；min_importance=0..10、order=time\|importance、按标题跨来源去重） |
 | GET | `/v1/news/sources` | `read:news` | 新闻源健康状态 |
@@ -60,10 +60,10 @@
 | GET | `/v1/meta/version` | `public` | 版本与更新感知：当前 version、min_skill_version、changelog_url、skill_url 与最新变更条目（结构化） |
 | GET | `/v1/meta/catalog` | `read:market\|l1\|news` | 表清单（含中文名/说明；schema=market\|l1\|news） |
 | GET | `/v1/meta/search` | `any` | 元数据搜索（先搜后查）：跨表/字段/口径返回候选，再 describe_table/query_market |
-| GET | `/v1/search` | `read:news\|read:market\|read:f10` | 内容混合检索（新闻/公告/研报/F10/公共新闻）：关键词+向量RRF，支持 sources/date_from/date_to/code 过滤；向量不可用自动降级 lexical |
-| GET | `/v1/content/announcement` | `read:market` | 公告 PDF 抽取全文（url 或 doc_id；status=ok\|empty\|failed；未抓取 404+hint；支持 max_chars/offset 分页，返回 truncated/next_offset/returned_chars/total_chars） |
-| GET | `/v1/content/research` | `read:market` | 研报 PDF 抽取全文（url 或 doc_id；status=ok\|empty\|failed；未抓取 404+hint；支持 max_chars/offset 分页，返回 truncated/next_offset/returned_chars/total_chars） |
-| GET | `/v1/meta/selfcheck` | `any` | 连接自检：服务/数据库/语义层/权限/有效工具/重查询额度/版本与升级链接；含 exploration 探索度（pct/used/total/last_used/next_explorations/checklist）与 feedback 提交指引（REST POST /v1/feedback） |
+| GET | `/v1/search` | `read:news\|read:market\|read:f10` | 内容混合检索（新闻/公告/研报/F10/公共新闻）：关键词+向量RRF，支持 sources/date_from/date_to/code 过滤；向量不可用自动降级 lexical；结果含 source_type/content_readable/read_hint（url 可为 null；news/archive 仅标题/摘要不可全文读取 content_readable=false；公告/研报/F10 可凭 content_doc_id 调 get_content_text 读全文） |
+| GET | `/v1/content/announcement` | `read:market` | 公告 PDF 抽取全文（url 或 doc_id/content_doc_id 二选一，a_ 前缀=公告；status=ok\|empty\|failed；未抓取 404+hint；支持 max_chars/offset 分页，返回 truncated/next_offset/returned_chars/total_chars）；search_content 结果的 content_readable/read_hint 标明是否可读全文；F10 文本走 GET /v1/f10/{code} 或 MCP get_content_text(source='f10', doc_id='600519:company' 自动识别) |
+| GET | `/v1/content/research` | `read:market` | 研报 PDF 抽取全文（url 或 doc_id/content_doc_id 二选一，r_ 前缀=研报；status=ok\|empty\|failed；未抓取 404+hint；支持 max_chars/offset 分页，返回 truncated/next_offset/returned_chars/total_chars）；search_content 结果的 content_readable/read_hint 标明是否可读全文；F10 文本走 GET /v1/f10/{code} 或 MCP get_content_text(source='f10', doc_id='600519:company' 自动识别) |
+| GET | `/v1/meta/selfcheck` | `any` | 连接自检：服务/数据库/语义层/权限/有效工具/重查询额度/版本与升级链接；含 exploration 探索度（pct/used/total/level/scope/window_days/last_used/next_explorations/checklist/locked_tools）与 feedback 提交指引（REST POST /v1/feedback）；MCP get_selfcheck 支持 sections=usage,quality,freshness,account,exploration（逗号分隔；fresh=freshness 别名，full=全部块） |
 | GET | `/v1/meta/table/{name}` | `read:market\|l1\|news` | 表结构 + 语义口径 + 3 行样例（agent 必先调用） |
 | GET | `/v1/meta/definitions` | `read:*` | 平台口径定义（代码/日期/单位/复权/涨跌停/采样边界等） |
 | GET | `/v1/meta/freshness` | `read:meta` | 数据新鲜度总览（L1/同步/新闻/F10/各表最新日期 + post_close_sla 盘后 SLA：各数据集 ready/pending/late、expected_trade_date、ready_at、latest_date、coverage + history_backfill：daily/adjust_factors 历史回补阶段 P1 近3年/P2 近4年/P3 近5年、当前 earliest、计划盘后窗口与状态） |
@@ -145,7 +145,7 @@
 | 工具 | Scope | 说明 |
 |---|---|---|
 | `get_task_routes` | `any` | 任务路由：按需求返回首选工具、first_call 与 REST/CLI 兜底；不确定入口先调本工具 |
-| `get_selfcheck` | `any` | 连接/权限/配额/版本/工具清单与探索度（默认 usage+exploration 摘要）；sections=usage,quality,freshness,account,exploration（完整能力 checklist） |
+| `get_selfcheck` | `any` | 连接/权限/配额/版本/工具清单与探索度（默认 usage+exploration 摘要与 feedback 提交指引）；sections=usage,quality,freshness,account,exploration（逗号分隔；fresh 为 freshness 别名，full 返回全部块）；exploration 含完整 checklist/locked_tools |
 | `search_meta` | `any` | 元数据搜索：按关键词找表/字段/口径（先搜后查） |
 | `describe_table` | `any` | 表结构+中文口径+单位+3行样例；特殊 table=features/definitions 查看特征字典与平台口径 |
 | `query_market` | `read:market` | 通用查询 market.* 表（date/区间、code/codes≤200、filter 逗号=AND 兼容 and、sort/order 任意字段排序、fields 投影、limit/offset/签名游标） |
@@ -155,8 +155,8 @@
 | `get_stock_brief` | `read:market+read:l1+read:f10+read:news` | 【个股/组合】1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观 |
 | `get_intraday_overview` | `read:market+read:l1` | 【盘中】大盘/行业/题材/轮动/个股涨速/自选/封板事件/成交额曲线；sections=live/sentiment 追加特征/情绪 |
 | `get_quote` | `read:l1` | 实时最新快照（≤200 个代码，含封板标记/封单额/市场状态） |
-| `search_content` | `any` | 新闻/公告/研报/F10 混合检索（关键词+向量 RRF；返回 content_doc_id 供全文读取） |
-| `get_content_text` | `read:market` | 公告/研报 PDF 抽取全文（url 或 doc_id） |
+| `search_content` | `any` | 新闻/公告/研报/F10 混合检索（关键词+向量 RRF；返回 content_doc_id 供全文读取；结果含 source_type/content_readable/read_hint，url 可为 null；news/archive 仅标题/摘要不可全文读取） |
+| `get_content_text` | `read:market` | 公告/研报 PDF 抽取全文或 F10 文本：source=announcement\|research\|f10（省略时 a_=公告、r_=研报、600519:company 类自动识别 F10）；url 或 doc_id/content_doc_id 二选一；返回 status/content/char_count/offset/truncated/next_offset；news/archive 不支持全文（仅标题/摘要/url）；权限：公告/研报需 read:market，F10 需 read:f10 |
 | `search_skills` | `any` | SkillHub 技能检索（公开技能 + 当前账号私有技能） |
 | `get_skill` | `any` | 加载 SkillHub 技能正文/包内参考文件（云端不执行 scripts/） |
 
