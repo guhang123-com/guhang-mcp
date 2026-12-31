@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.23.2",
+  "version": "0.23.3",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -615,7 +615,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "【每日复盘】市场涨跌/成交、涨停/炸板/跌停、连板梯队、题材、龙虎榜、资金流、日历一次返回；可选 date=YYYYMMDD；默认 compact=true 适配 8KB；sections=market,limits,themes,lhb,moneyflow_top,calendar 等只取指定块。只陈述事实，不构成投资建议。",
+      "description": "【每日复盘】市场涨跌/成交、涨停/炸板/跌停、连板梯队、题材、龙虎榜、资金流、日历一次返回；可选 date=YYYYMMDD；默认 compact=true；未显式 budget_bytes 时默认自动使用 16KB（显式预算/compact=false 保持 8KB）；核心列表保底 5 条且请求的 sections 不静默裁剪；sections=market,limits,themes,lhb,moneyflow_top,calendar 等只取指定块。只陈述事实，不构成投资建议。",
       "inputSchema": {
         "properties": {
           "date": {
@@ -893,7 +893,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "【盘中总览】大盘涨跌/成交额/涨速、行业与题材涨幅/涨停家数/涨速/轮动、个股涨速榜、可选自选股、封板/开板/尾盘封板/急拉急跌事件与成交额曲线；date、top≤10、event_limit≤100、board_type=all|industry|theme、symbols=600519,000001（≤20）、compact=true 紧凑视图；sections=live 可附实时涨停池特征，sections=sentiment 可附情绪序列。仅事实，不构成投资建议。",
+      "description": "【盘中总览】大盘涨跌/成交额/涨速、行业与题材涨幅/涨停家数/涨速/轮动、个股涨速榜、可选自选股、封板/开板/尾盘封板/急拉急跌事件与成交额曲线；date、top≤10、event_limit≤100、board_type=all|industry|theme、symbols=600519,000001（≤20）、compact=true 紧凑视图，未显式预算时默认自动 16KB（显式预算/compact=false 保持 8KB）；sections=live 可附实时涨停池特征，sections=sentiment 可附情绪序列。仅事实，不构成投资建议。",
       "inputSchema": {
         "properties": {
           "date": {
@@ -1183,7 +1183,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "【涨停与连板梯队】涨停/炸板/跌停、连板分层、晋级率、昨日涨停今日溢价、涨停原因；date=YYYYMMDD、limit≤300、compact=true；sections 可选 ups,broken,downs,ladder,summary,promotion,yesterday_premium 等；追加 sections=live 返回实时涨停池特征，sections=intraday 返回分钟封板快照。",
+      "description": "【涨停与连板梯队】涨停/炸板/跌停、连板分层、晋级率、昨日涨停今日溢价、涨停原因；date=YYYYMMDD、limit≤300、compact=true；未显式 budget_bytes 时默认自动 16KB（显式预算/compact=false 保持 8KB）；sections 可选 ups,broken,downs,ladder,summary,promotion,yesterday_premium 等；追加 sections=live 返回实时涨停池特征，sections=intraday 返回分钟封板快照。",
       "inputSchema": {
         "properties": {
           "date": {
@@ -2045,7 +2045,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "加载 SkillHub 技能：skill 传 slug（如 short-review）；可指定 version/section；默认 compact=true（正文优先，返回精简标识、目录/正文切片与分页 files 清单；完整元数据/安装指引/信任卡传 compact=false 或 GET /v1/skills/{slug}）；max_chars≤6000（默认 4000）；超长正文用 next_offset 续取；files 清单按独立字节配额分页，更多文件传 files_offset=files_next_offset；file=references/xxx.md 或 assets/xxx 可读取包内文本文件；scripts/ 仅在客户端本地执行，云端不执行；返回 capability_check 提示缺少的 scope 与旧工具映射（仅提示，不改变权限）。",
+      "description": "加载 SkillHub 技能：skill 传 slug（如 short-review）；可指定 version/section；默认 compact=true（正文优先，返回精简标识、目录/正文切片与分页 files 清单；完整元数据/安装指引/信任卡传 compact=false 或 GET /v1/skills/{slug}）；未显式 budget_bytes 且 compact!=false 时默认自动 16KB；max_chars≤6000（默认 4000）；超长正文用 next_offset 续取；files 清单按独立字节配额分页，更多文件传 files_offset=files_next_offset；file=references/xxx.md 或 assets/xxx 可读取包内文本文件；scripts/ 仅在客户端本地执行，云端不执行；返回 capability_check 提示缺少的 scope 与旧工具映射（仅提示，不改变权限）。",
       "inputSchema": {
         "properties": {
           "skill": {
@@ -2400,7 +2400,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "【个股/组合简报】symbols 传 1 只生成个股一页纸（最新日线/实时行情/估值/概念/F10/财报/公告/新闻）；sections=quote,valuation,f10,financials,shareholders,news,announcements,micro；传多只（≤20）生成组合持仓简报（行情+公告+新闻+盘中事件），多股 sections 仅支持 stocks,counts,missing,market_state,pagination 等组合包键；date 仅用于 micro 附加块及组合公告/新闻窗口；多只时 limit/offset 分页，更多持仓走 REST /v1/packs/portfolio。",
+      "description": "【个股/组合简报】symbols 传 1 只生成个股一页纸（最新日线/实时行情/估值/概念/F10/财报/公告/新闻）；sections=quote,valuation,f10,financials,shareholders,news,announcements,micro；传多只（≤20）生成组合持仓简报（行情+公告+新闻+盘中事件），多股 sections 仅支持 stocks,counts,missing,market_state,pagination 等组合包键；date 仅用于 micro 附加块及组合公告/新闻窗口；默认 compact=true 且未显式预算时自动 16KB；多只时 limit/offset 分页，更多持仓走 REST /v1/packs/portfolio。",
       "inputSchema": {
         "properties": {
           "symbols": {
