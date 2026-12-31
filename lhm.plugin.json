@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.23.5",
+  "version": "0.23.6",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -635,8 +635,8 @@
         "properties": {
           "date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "compact": {
@@ -913,8 +913,8 @@
         "properties": {
           "date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "top": {
@@ -1203,8 +1203,8 @@
         "properties": {
           "date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "limit": {
@@ -1750,7 +1750,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单（默认返回 usage 与精简授权偏好）；可选 sections=usage,quality,freshness,account（逗号分隔）按需读取数据质量/新鲜度/用户资料与 Agent 授权偏好（account）；新接入、换 Key、修改偏好或怀疑权限问题时先调一次。",
+      "description": "连接与数据自检：数据库、权限、版本、配额/有效工具清单（默认返回 usage 与精简授权偏好）；可选 sections=usage,quality,freshness,account（逗号分隔；fresh 为 freshness 别名）按需读取数据质量/新鲜度/用户资料与 Agent 授权偏好（account）；新接入、换 Key、修改偏好或怀疑权限问题时先调一次。",
       "inputSchema": {
         "properties": {
           "sections": {
@@ -2415,7 +2415,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "【个股/组合简报】symbols 传 1 只生成个股一页纸（最新日线/实时行情/估值/概念/F10/财报/公告/新闻）；sections=quote,valuation,f10,financials,shareholders,news,announcements,micro；传多只（≤20）生成组合持仓简报（行情+公告+新闻+盘中事件），多股 sections 仅支持 stocks,counts,missing,market_state,pagination 等组合包键；date 仅用于 micro 附加块及组合公告/新闻窗口；默认 compact=true 且未显式预算时自动 16KB；多只时 limit/offset 分页，更多持仓走 REST /v1/packs/portfolio。",
+      "description": "【个股/组合简报】symbols 为逗号分隔字符串（不是数组），如 600519,000001.SZ；传 1 只生成个股一页纸（最新日线/实时行情/估值/概念/F10/财报/公告/新闻）；sections=quote,valuation,f10,financials,shareholders,news,announcements,micro；传多只（≤20）生成组合持仓简报（行情+公告+新闻+盘中事件），多股 sections 仅支持 stocks,counts,missing,market_state,pagination 等组合包键；date 仅用于 micro 附加块及组合公告/新闻窗口；默认 compact=true 且未显式预算时自动 16KB；多只时 limit/offset 分页，更多持仓走 REST /v1/packs/portfolio。",
       "inputSchema": {
         "properties": {
           "symbols": {
@@ -2425,8 +2425,8 @@
           },
           "date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "compact": {
@@ -3013,7 +3013,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "通用查询 market.* 表：table 必填；可选 date=YYYYMMDD 或 start_date/end_date、code（单代码）或 codes（逗号分隔≤200，多股历史批量，二者不可同时传）、filter（如 limit=U 或 float_date>=20250101，多条件逗号分隔）、fields（列投影，如 security_code,name,close）、limit≤2000、offset≤50000；has_more 时用 next_offset 或签名 next_cursor 翻页（cursor 与 offset 互斥）。先 search_meta/describe_table 确认字段与单位；limit>100 或深翻页消耗重查询额度。样例：table='daily'、codes='300308.SZ,300502.SZ'、start_date/end_date、fields='security_code,name,close'。",
+      "description": "通用查询 market.* 表：table 必填；可选 date=YYYYMMDD（兼容 YYYY-MM-DD）或 start_date/end_date、code（单代码）或 codes（逗号分隔≤200，多股历史批量，二者不可同时传）、filter（如 limit=U 或 float_date>=20250101；逗号=AND，也兼容 and 关键字，不支持 OR）、sort/order（可选任意表字段排序，order=asc|desc；自定义排序暂不支持 cursor）、fields（列投影，如 security_code,name,close）、limit≤2000、offset≤50000；has_more 时用 next_offset 或签名 next_cursor 翻页（cursor 与 offset 互斥）。先 search_meta/describe_table 确认字段与单位；limit>100 或深翻页消耗重查询额度。样例：table='daily'、codes='300308.SZ,300502.SZ'、start_date/end_date、fields='security_code,name,close'。",
       "inputSchema": {
         "properties": {
           "table": {
@@ -3022,8 +3022,8 @@
           },
           "date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "code": {
@@ -3048,14 +3048,14 @@
           },
           "start_date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "end_date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "filter": {
@@ -3068,6 +3068,14 @@
           },
           "cursor": {
             "default": "",
+            "type": "string"
+          },
+          "sort": {
+            "default": "",
+            "type": "string"
+          },
+          "order": {
+            "default": "desc",
             "type": "string"
           }
         },
@@ -3327,13 +3335,13 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "服务端条件筛选/因子扫描（A股）：基于官方日线量价+估值+涨跌停价/连板；filter 如 pct_chg>=3,turnover_rate>=5,pe_ttm>0,pe_ttm<=50,amount>=100000,total_mv>=500000,limit_times>=2,is_limit_up=true；sort/order 排序，fields 投影（all=全部），limit≤500、offset 翻页；date 默认最近入库交易日；返回 rows/total/条件原值与单位口径。",
+      "description": "服务端条件筛选/因子扫描（A股）：基于官方日线量价+估值+涨跌停价/连板；filter 如 pct_chg>=3,turnover_rate>=5,pe_ttm>0,pe_ttm<=50,amount>=100000,total_mv>=500000,limit_times>=2,is_limit_up=true（逗号=AND，也兼容 and 关键字，不支持 OR）；sort/order 排序，fields 投影（all=全部；security_name 为 name 别名），limit≤500、offset 翻页；date=YYYYMMDD（兼容 YYYY-MM-DD，默认最近入库交易日）；当日未入库返回 409 data_not_ready，筛选无命中返回 404 no_matches；返回 rows/total/条件原值与单位口径。",
       "inputSchema": {
         "properties": {
           "date": {
             "default": "",
-            "description": "YYYYMMDD，可为空",
-            "pattern": "^(\\d{8})?$",
+            "description": "YYYYMMDD（也兼容 YYYY-MM-DD），可为空",
+            "pattern": "^(\\d{8}|\\d{4}-\\d{2}-\\d{2})?$",
             "type": "string"
           },
           "board": {

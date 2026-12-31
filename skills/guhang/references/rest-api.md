@@ -106,7 +106,7 @@
 | GET | `/v1/dataset/index` | `read:market` | 可下载的 daily/eod 数据集日期索引（最新 N 个交易日；需 Pro/Power/Institution 导出能力，但不占用每日导出次数 export_daily，计入重查询额度） |
 | GET | `/v1/dataset/daily` | `read:market` | 每日数据快照 zip（可选 tables= 按需取 daily/valuation_daily/adjust_factors/limit_daily_stats/limit_ladder/price_limits/index_quotes_daily/moneyflow_main/theme_member_latest；兼容旧表名 valuation_daily/price_limits/limit_daily_stats/moneyflow_main；盘前可只取 price_limits 与 valuation_daily；CSV 代码列统一为 security_code，文件名用公开表名；支持 ETag/304） |
 | GET | `/v1/dataset/limit-daily-stats` | `read:market` | 涨跌停统计（limit_daily_stats）多日批量下载 zip：按 start_date/end_date 或 days<=365（默认最近 60 个有数据交易日，可一次约一年）；内含合并 CSV+README（代码列 security_code），支持 ETag/304；当日数据建议在 /v1/meta/freshness.post_close_sla 标注 SLA 后下载 |
-| POST | `/v1/stream/ticket` | `read:l1\|read:news` | SSE ticket（默认 60s 一次性，绑定 path+query；body {path,query}；可选 mode=session 或 reuse=true 签发 600s 可复用会话票，单票最多使用 10 次；签发扣一次重查询用于首连接，后续新连接按次计重查询，仅命中服务端回放缓存（最近 24 条/10 分钟）的 Last-Event-ID 断线重连免扣，每账号每 10 分钟最多 3 次免费重连） |
+| POST | `/v1/stream/ticket` | `read:l1\|read:news` | SSE ticket（默认 60s 一次性，绑定 path+query；body {path,query}；返回的 `url` 为相对路径，请拼接 `base_url`（如 https://guhang123.com）后使用；可选 mode=session 或 reuse=true 签发 600s 可复用会话票，单票最多使用 10 次；签发扣一次重查询用于首连接，后续新连接按次计重查询，仅命中服务端回放缓存（最近 24 条/10 分钟）的 Last-Event-ID 断线重连免扣，每账号每 10 分钟最多 3 次免费重连） |
 | GET | `/v1/stream/quotes` | `read:l1` | SSE 实时行情（≤200 代码；snapshot→tick 增量；?ticket= 或 Bearer） |
 | GET | `/v1/stream/full` | `read:l1` | SSE 全市场 3s 快照帧（单连接 ~5500 只，紧凑列数组；替代 3s 全市场轮询；支持 fields=列投影与 change_amount，SSE 不支持 gzip） |
 | GET | `/v1/stream/market` | `read:l1` | SSE 市场概览（每 5 秒/帧变化推送） |
@@ -148,8 +148,8 @@
 | `get_selfcheck` | `any` | 连接/权限/配额/版本与工具清单（默认 usage）；sections=usage,quality,freshness 可选 |
 | `search_meta` | `any` | 元数据搜索：按关键词找表/字段/口径（先搜后查） |
 | `describe_table` | `any` | 表结构+中文口径+单位+3行样例；特殊 table=features/definitions 查看特征字典与平台口径 |
-| `query_market` | `read:market` | 通用查询 market.* 表（date/区间、code/codes≤200、filter、fields 投影、limit/offset/签名游标） |
-| `screen_market` | `read:market` | 服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板） |
+| `query_market` | `read:market` | 通用查询 market.* 表（date/区间、code/codes≤200、filter 逗号=AND 兼容 and、sort/order 任意字段排序、fields 投影、limit/offset/签名游标） |
+| `screen_market` | `read:market` | 服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板；filter 逗号=AND 兼容 and，fields 兼容 security_name=name） |
 | `get_daily_review` | `read:market+read:l1+read:news` | 【复盘】市场/涨停/梯队/题材/龙虎榜/资金流/日历一次返回；sections 可按块裁剪 |
 | `get_limit_ladder` | `read:market+read:l1` | 【涨跌停】涨停/炸板/跌停/连板梯队/晋级率/溢价/原因；sections=live/intraday 追加实时池/分钟快照 |
 | `get_stock_brief` | `read:market+read:l1+read:f10+read:news` | 【个股/组合】1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观 |

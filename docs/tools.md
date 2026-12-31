@@ -7,8 +7,8 @@
 - **`get_selfcheck`**（any）：连接/权限/配额/版本与工具清单（默认 usage）；sections=usage,quality,freshness 可选
 - **`search_meta`**（any）：元数据搜索：按关键词找表/字段/口径（先搜后查）
 - **`describe_table`**（any）：表结构+中文口径+单位+3行样例；特殊 table=features/definitions 查看特征字典与平台口径
-- **`query_market`**（read:market）：通用查询 market.* 表（date/区间、code/codes≤200、filter、fields 投影、limit/offset/签名游标）
-- **`screen_market`**（read:market）：服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板）
+- **`query_market`**（read:market）：通用查询 market.* 表（date/区间、code/codes≤200、filter 逗号=AND 兼容 and、sort/order 任意字段排序、fields 投影、limit/offset/签名游标）
+- **`screen_market`**（read:market）：服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板；filter 逗号=AND 兼容 and，fields 兼容 security_name=name）
 - **`get_daily_review`**（read:market+read:l1+read:news）：【复盘】市场/涨停/梯队/题材/龙虎榜/资金流/日历一次返回；sections 可按块裁剪
 - **`get_limit_ladder`**（read:market+read:l1）：【涨跌停】涨停/炸板/跌停/连板梯队/晋级率/溢价/原因；sections=live/intraday 追加实时池/分钟快照
 - **`get_stock_brief`**（read:market+read:l1+read:f10+read:news）：【个股/组合】1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观
