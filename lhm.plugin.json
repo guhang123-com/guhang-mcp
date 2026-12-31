@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.23.1",
+  "version": "0.23.2",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -2045,7 +2045,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "加载 SkillHub 技能：skill 传 slug（如 short-review）；可指定 version/section；默认返回元数据、目录、包内 files 清单与正文切片（max_chars≤6000，建议 4000）；compact=true 省略大部分元数据/摘要以保留更多正文；超长用 next_offset 续取；file=references/xxx.md 或 assets/xxx 可读取包内文本文件；scripts/ 仅在客户端本地执行，云端不执行；返回 capability_check 提示当前 Key 缺少的 scope（仅提示，不改变权限）。",
+      "description": "加载 SkillHub 技能：skill 传 slug（如 short-review）；可指定 version/section；默认 compact=true（正文优先，返回精简标识、目录/正文切片与分页 files 清单；完整元数据/安装指引/信任卡传 compact=false 或 GET /v1/skills/{slug}）；max_chars≤6000（默认 4000）；超长正文用 next_offset 续取；files 清单按独立字节配额分页，更多文件传 files_offset=files_next_offset；file=references/xxx.md 或 assets/xxx 可读取包内文本文件；scripts/ 仅在客户端本地执行，云端不执行；返回 capability_check 提示缺少的 scope 与旧工具映射（仅提示，不改变权限）。",
       "inputSchema": {
         "properties": {
           "skill": {
@@ -2075,8 +2075,14 @@
             "minimum": 0,
             "type": "integer"
           },
+          "files_offset": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
           "compact": {
-            "default": false,
+            "default": true,
             "type": "boolean"
           }
         },
@@ -2330,11 +2336,29 @@
           "files_returned": {
             "description": "files_returned（工具业务字段，详见工具说明）"
           },
+          "files_offset": {
+            "description": "files_offset（工具业务字段，详见工具说明）"
+          },
           "files_has_more": {
             "description": "files_has_more（工具业务字段，详见工具说明）"
           },
+          "files_next_offset": {
+            "description": "files_next_offset（工具业务字段，详见工具说明）"
+          },
+          "files_quota_bytes": {
+            "description": "files_quota_bytes（工具业务字段，详见工具说明）"
+          },
           "files_truncated": {
             "description": "files_truncated（工具业务字段，详见工具说明）"
+          },
+          "meta_deferred": {
+            "description": "meta_deferred（工具业务字段，详见工具说明）"
+          },
+          "meta_note": {
+            "description": "meta_note（工具业务字段，详见工具说明）"
+          },
+          "compact": {
+            "description": "compact（工具业务字段，详见工具说明）"
           },
           "file": {
             "description": "file（工具业务字段，详见工具说明）"

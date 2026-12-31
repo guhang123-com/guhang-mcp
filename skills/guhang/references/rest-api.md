@@ -55,7 +55,7 @@
 | POST | `/v1/webhooks/{wid}/deliveries/{did}/redeliver` | `read:*` | 重放一条 Webhook 投递记录（重新入队投递） |
 | POST | `/v1/webhooks/{wid}/rotate-secret` | `read:*` | 轮换 Webhook HMAC secret（新 secret 仅返回一次，旧 secret 立即失效） |
 | GET | `/v1/conformance` | `any` | 契约自检（认证/工具面/协议协商含 server/discover/structuredContent/预算/错误/阻塞端点/webhook worker/SSE poller；支持 ?section=&tool=&verbose=true 过滤） |
-| GET | `/v1/estimate` | `any` | 调用前成本预估（支持 endpoint= 或 tool=；支持 sections/compact/fields/goal/q/skill/doc_id/source/url/symbol 与 arguments JSON 实参；返回 estimated_rows/estimated_bytes（单份表示）/estimated_tokens/estimated_frame_bytes/min_budget（请求级，与 MCP budget_too_small 同源）/budget_bytes（显式或默认 8192）/budget_source/usable_budget_bytes/would_budget_too_small/budget_truncation_expected/assumptions/suggestions 与配额档位；未知 endpoint 返回 404+suggested_endpoint） |
+| GET | `/v1/estimate` | `any` | 调用前成本预估（支持 endpoint= 或 tool=；支持 sections/compact/fields/goal/q/skill/doc_id/source/url/symbol 与 arguments JSON 实参；返回 estimated_rows/estimated_bytes（单份表示）/estimated_tokens/estimated_frame_bytes/min_budget（请求级，与 MCP budget_too_small 同源）/budget_bytes（显式值，或默认按 compact 自动抬升：pack/get_skill 默认 16384，其余 8192）/budget_source/budget_auto_raised/usable_budget_bytes/would_budget_too_small/budget_truncation_expected/assumptions/suggestions 与配额档位；未知 endpoint 返回 404+suggested_endpoint） |
 | GET | `/v1/task-routes` | `public` | 任务路由表：按需求选场景包/工具/端点（goal 关键词过滤；无状态公开；支持 limit/offset 分页、compact 摘要、include_policy=false 省略决策表） |
 | GET | `/v1/meta/version` | `public` | 版本与更新感知：当前 version、min_skill_version、changelog_url、skill_url 与最新变更条目（结构化） |
 | GET | `/v1/meta/catalog` | `read:market\|l1\|news` | 表清单（含中文名/说明；schema=market\|l1\|news） |
