@@ -1,7 +1,7 @@
 {
   "identifier": "guhang123-com-guhang-mcp",
   "name": "Guhang A-Share Market Data MCP",
-  "version": "0.23.4",
+  "version": "0.23.5",
   "description": "A-share intraday realtime feature layer MCP with 15 read-only tools: seal lifecycle, order pressure, sentiment, theme linkage, quotes, limit-up, sectors, news and fundamentals.",
   "author": "股航123",
   "authorUrl": "https://guhang123.com",
@@ -303,6 +303,21 @@
           },
           "features": {
             "description": "features（工具业务字段，详见工具说明）"
+          },
+          "features_total": {
+            "description": "features_total（工具业务字段，详见工具说明）"
+          },
+          "features_offset": {
+            "description": "features_offset（工具业务字段，详见工具说明）"
+          },
+          "features_returned": {
+            "description": "features_returned（工具业务字段，详见工具说明）"
+          },
+          "features_has_more": {
+            "description": "features_has_more（工具业务字段，详见工具说明）"
+          },
+          "features_next_offset": {
+            "description": "features_next_offset（工具业务字段，详见工具说明）"
           }
         },
         "required": [
