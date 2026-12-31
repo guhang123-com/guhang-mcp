@@ -3,7 +3,8 @@
 dataset/sse/skill/webhook/snapshot/completion.
 
 Exit codes: 0 ok, 1 API error, 2 usage/config error, 3 network error.
-Config: ~/.guhang/config.json (token/server); env GUHANG_TOKEN / GUHANG_SERVER override.
+Config: ~/.guhang/config.json (token/server); env GUHANG_TOKEN / GUHANG_SERVER override;
+global --no-config ignores the config file (uses only --token/--server and env).
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CLI_VERSION = "0.23.8"
+CLI_VERSION = "0.23.9"
 DEFAULT_SERVER = "https://guhang123.com"
 COMMANDS = [
     "auth", "doctor", "query", "quote", "bars", "screen", "pack", "dataset", "sse",
@@ -47,7 +48,18 @@ def _config_path() -> Path:
     return Path.home() / ".guhang" / "config.json"
 
 
-def _load_config() -> dict:
+_NO_CONFIG = False
+
+
+def _config_ignored(args=None) -> bool:
+    if args is not None and hasattr(args, "no_config"):
+        return bool(args.no_config)
+    return _NO_CONFIG
+
+
+def _load_config(args=None) -> dict:
+    if _config_ignored(args):
+        return {}
     p = _config_path()
     if p.is_file():
         try:
@@ -69,25 +81,25 @@ def _save_config(data: dict) -> None:
 
 
 def _server(args) -> str:
-    cfg = _load_config()
+    cfg = _load_config(args)
     return str(getattr(args, "server", None) or os.environ.get("GUHANG_SERVER")
                or cfg.get("server") or cfg.get("base_url") or DEFAULT_SERVER).rstrip("/")
 
 
+def _strip_bearer(value) -> str:
+    s = str(value or "").strip()
+    if s.lower().startswith("bearer "):
+        s = s[7:].strip()
+    return s
+
+
 def _token(args) -> str:
-    cfg = _load_config()
+    cfg = _load_config(args)
     tok = getattr(args, "token", None)
     if not tok:
         tok = (os.environ.get("GUHANG_TOKEN")
-               or cfg.get("token") or cfg.get("auth_token") or "")
-        if not tok:
-            authz = cfg.get("authorization")
-            if isinstance(authz, str):
-                a = authz.strip()
-                if a.lower().startswith("bearer "):
-                    a = a[7:].strip()
-                tok = a
-    return str(tok or "").strip()
+               or cfg.get("token") or cfg.get("auth_token") or cfg.get("authorization") or "")
+    return _strip_bearer(tok)
 
 
 def _mask(token: str) -> str:
@@ -162,9 +174,12 @@ def _emit(args, data) -> None:
 
 
 def cmd_auth(args) -> int:
-    cfg = _load_config()
+    if _config_ignored(args) and args.auth_cmd in ("set", "clear"):
+        raise CliError("--no-config 禁止读写本地配置文件；请去掉该标志，或改用 "
+                       "GUHANG_TOKEN/GUHANG_SERVER 环境变量", "usage", exit_code=2)
+    cfg = _load_config(args)
     if args.auth_cmd == "set":
-        tok = (args.token or os.environ.get("GUHANG_TOKEN") or "").strip()
+        tok = _strip_bearer(args.token or os.environ.get("GUHANG_TOKEN") or "")
         if not tok:
             raise CliError("token is required (--token or GUHANG_TOKEN)", "usage", exit_code=2)
         cfg["token"] = tok
@@ -184,13 +199,29 @@ def cmd_auth(args) -> int:
     return 0
 
 
+def _credential_source(args) -> str:
+    """Concise token source for doctor: env|config|flag|none."""
+    if getattr(args, "token", None):
+        return "flag"
+    if os.environ.get("GUHANG_TOKEN"):
+        return "env"
+    if not _config_ignored(args):
+        cfg = _load_config(args)
+        if cfg.get("token") or cfg.get("auth_token") or cfg.get("authorization"):
+            return "config"
+    return "none"
+
+
 def _credential_info(args) -> dict:
     cfg_path = _config_path()
-    cfg = _load_config()
+    ignored = _config_ignored(args)
+    cfg = {} if ignored else _load_config(args)
     if getattr(args, "token", None):
         tsrc = "flag"
     elif os.environ.get("GUHANG_TOKEN"):
         tsrc = "env:GUHANG_TOKEN"
+    elif ignored:
+        tsrc = "none"
     elif cfg.get("token"):
         tsrc = f"config:{cfg_path}:token"
     elif cfg.get("auth_token"):
@@ -203,13 +234,15 @@ def _credential_info(args) -> dict:
         ssrc = "flag"
     elif os.environ.get("GUHANG_SERVER"):
         ssrc = "env:GUHANG_SERVER"
-    elif cfg.get("server") or cfg.get("base_url"):
+    elif not ignored and (cfg.get("server") or cfg.get("base_url")):
         ssrc = f"config:{cfg_path}"
     else:
         ssrc = "default"
     return {"config_path": str(cfg_path), "config_exists": cfg_path.is_file(),
+            "config_ignored": ignored,
             "config_keys": sorted(cfg.keys()) if isinstance(cfg, dict) else [],
-            "token_source": tsrc, "server_source": ssrc, "cli_version": CLI_VERSION}
+            "token_source": tsrc, "server_source": ssrc,
+            "credential_source": _credential_source(args), "cli_version": CLI_VERSION}
 
 
 def cmd_doctor(args) -> int:
@@ -219,7 +252,9 @@ def cmd_doctor(args) -> int:
     except CliError as exc:
         usage = {"error": exc.message}
     ok = bool(isinstance(sc, dict) and sc.get("ok") is not False)
-    out = {"ok": ok, "server": _server(args), "selfcheck": sc, "usage": usage}
+    out = {"ok": ok, "server": _server(args),
+           "credential_source": _credential_source(args),
+           "selfcheck": sc, "usage": usage}
     if getattr(args, "verbose", False):
         out["credentials"] = _credential_info(args)
         out["server_version"] = (sc.get("version") or sc.get("tools_version")
@@ -366,6 +401,14 @@ def cmd_sse(args) -> int:
     query = args.query or ""
     if q_in_path:
         query = (query + "&" + q_in_path) if query else q_in_path
+    if base == "/v1/stream/quotes":
+        q_items = urllib.parse.parse_qsl(query, keep_blank_values=True)
+        if not any(k == "symbols" and str(v).strip() for k, v in q_items):
+            raise CliError(
+                "quotes stream requires symbols in query", "usage",
+                hint=("示例：guhang sse quotes --query symbols=600519"
+                      "（多只逗号分隔：guhang sse quotes --query symbols=600519,000001.SZ）"),
+                exit_code=2)
     path = base
     deadline = time.time() + args.seconds if args.seconds else None
     last_id = args.last_event_id or ""
@@ -838,6 +881,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--version", action="version", version=f"guhang-cli {CLI_VERSION}")
     ap.add_argument("--server", default=None, help="server URL (default env GUHANG_SERVER/config)")
     ap.add_argument("--token", default=None, help="API key (default env GUHANG_TOKEN/config)")
+    ap.add_argument("--no-config", action="store_true",
+                    help="ignore ~/.guhang/config.json (use only --token/--server and env)")
     ap.add_argument("--json", action="store_true", help="compact JSON output")
     sub = ap.add_subparsers(dest="cmd", required=True, parser_class=_CliArgumentParser)
 
@@ -928,14 +973,19 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--out", default="")
     d.set_defaults(func=cmd_dataset)
 
-    p = sub.add_parser("sse", help="SSE stream with ticket exchange and Last-Event-ID reconnect")
+    p = sub.add_parser(
+        "sse",
+        help=("SSE stream with ticket exchange and Last-Event-ID reconnect "
+              "(quotes example: guhang sse quotes --query symbols=600519)"))
     p.add_argument("path_pos", nargs="?", default=None,
                    help="optional shorthand path: quotes|market|events|full")
     p.add_argument("--path", default="/v1/stream/events",
                    help="SSE path or shorthand: quotes|market|events|full "
                         "(on Git Bash use shorthand or MSYS_NO_PATHCONV=1)")
     p.add_argument("--query", default="",
-                   help="query string e.g. types=news,openwin (events) / symbols=600519 (quotes)")
+                   help=("query string e.g. symbols=600519 (quotes: "
+                         "guhang sse quotes --query symbols=600519) / "
+                         "types=news,openwin (events)"))
     p.add_argument("--mode", choices=["session", "once"], default="session",
                    help="ticket mode: session=600s 可复用（默认，重连不重复换票）/ once=60s 一次性")
     p.add_argument("--oneshot", action="store_true",
@@ -1030,13 +1080,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _normalize_argv(argv: list[str]) -> list[str]:
-    """Allow global flags (--json/--token/--server) anywhere in the command line."""
+    """Allow global flags (--json/--token/--server/--no-config) anywhere."""
     front: list[str] = []
     rest: list[str] = []
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a == "--json":
+        if a in ("--json", "--no-config"):
             front.append(a)
         elif a in ("--token", "--server"):
             front.append(a)
@@ -1071,11 +1121,12 @@ def _init_console() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    global _ARGPARSE_JSON
+    global _ARGPARSE_JSON, _NO_CONFIG
     _init_console()
     ap = build_parser()
     raw = list(sys.argv[1:] if argv is None else argv)
     _ARGPARSE_JSON = "--json" in raw
+    _NO_CONFIG = "--no-config" in raw
     try:
         args = ap.parse_args(_normalize_argv(raw))
     except SystemExit as exc:

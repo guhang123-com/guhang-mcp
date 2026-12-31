@@ -11,7 +11,7 @@
 - **`screen_market`**（read:market）：服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板；filter 逗号=AND 兼容 and，fields 兼容 security_name=name）
 - **`get_daily_review`**（read:market+read:l1+read:news）：【复盘】市场/涨停/梯队/题材/龙虎榜/资金流/日历一次返回；sections 可按块裁剪
 - **`get_limit_ladder`**（read:market+read:l1）：【涨跌停】涨停/炸板/跌停/连板梯队/晋级率/溢价/原因；sections=live/intraday 追加实时池/分钟快照
-- **`get_stock_brief`**（read:market+read:l1+read:f10+read:news）：【个股/组合】1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观
+- **`get_stock_brief`**（read:market+read:l1+read:f10+read:news）：【个股/组合】symbols 为逗号分隔代码（不是数组；兼容 code 别名）；1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观
 - **`get_intraday_overview`**（read:market+read:l1）：【盘中】大盘/行业/题材/轮动/个股涨速/自选/封板事件/成交额曲线；sections=live/sentiment 追加特征/情绪
 - **`get_quote`**（read:l1）：实时最新快照（≤200 个代码，含封板标记/封单额/市场状态）
 - **`search_content`**（any）：新闻/公告/研报/F10 混合检索（关键词+向量 RRF；返回 content_doc_id 供全文读取；结果含 source_type/content_readable/read_hint，url 可为 null；news/archive 仅标题/摘要不可全文读取）

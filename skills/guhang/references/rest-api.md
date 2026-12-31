@@ -1,8 +1,8 @@
 # REST / MCP 接入
 
 - 服务地址：`https://guhang123.com`
-- 认证：`Authorization: Bearer ghk_...`；同一账号下所有 Key 共享账号级 rpm/日配额/重查询额度（多个 Key 不叠加额度）。
-- 统一错误体 9 字段：`{error, code, hint, status, request_id, doc_url, next_action, retryable, human_action}`（429 另含 `retry_after`/`quota`）；按 `hint` 自愈，不要循环重试同一个 4xx。
+- 认证：`Authorization: Bearer ghk_...`；同一账号下所有 Key 共享账号级 rpm/日配额/重查询额度（多个 Key 不叠加额度）。环境变量 `GUHANG_TOKEN` 与 CLI `--token` 只填裸 `ghk_...`（不要带 `Bearer ` 前缀；客户端/CLI 会自行加 `Authorization: Bearer`），否则 401。
+- 统一错误体 9 字段：`{error, code, hint, status, request_id, doc_url, next_action, retryable, human_action}`（429 另含 `retry_after`/`quota`）；按 `hint` 自愈，不要循环重试同一个 4xx。URL 查询参数含中文/特殊字符必须 percent-encode（如 `q=%E4%B8%AD%E6%96%87`），否则网关返回 400 JSON 错误信封（含 request_id）。
 - 仍有问题/数据错误/缺能力：先读账号 `preferences.feedback`（`GET {base}/v1/me/status`），默认 ask 需用户同意后带 `confirm=true` 调 `POST {base}/v1/feedback`；deny 时不提交；勿含密钥。
 - 机器清单：`https://guhang123.com/v1/manifest`；OpenAPI：`https://guhang123.com/v1/openapi.json`；Swagger：`https://guhang123.com/v1/docs`。
 - MCP：Streamable HTTP `POST /mcp`（需 `Authorization` 与 `Accept: application/json, text/event-stream`；先 `initialize` 取 `Mcp-Session-Id`，再 `tools/list`/`tools/call`）。
@@ -29,7 +29,7 @@
 | GET | `/v1/daily` | `read:l1` | 每日个股状态别名（等同 /v1/day） |
 | GET | `/v1/intraday/daily` | `read:l1` | 正式盘中/当日 OHLCV 聚合：open=09:30 首根连续竞价1min bar开盘（排除09:15-09:29竞价虚拟价，缺失回退09:30后首帧快照open），high/low=快照累计，close=最新价，vol=手，amount=元，pre_close/change/pct_chg，不复权；支持 codes≤200 批量、limit/offset；返回 market_state/is_intraday/is_final/as_of/units/note；非交易时段或快照>60s 标 is_stale。标准示例：GET /v1/intraday/daily?codes=600519,000001.SZ；收盘后官方口径用 /v1/query/market?table=daily&codes=...&start_date=&end_date= |
 | GET | `/v1/market` | `read:l1` | 当日市场概览（涨跌家数/成交额 + indices 核心宽基实时快照，闭市回退日线） |
-| GET | `/v1/rank` | `read:l1` | 榜单：seal 封单榜 / press 跌停封单 / amount 成交额榜 |
+| GET | `/v1/rank` | `read:l1` | 排行榜：参数 date、kind、limit；kind=seal 封单榜 / kind=press 跌停封单榜 / kind=amount 成交额榜（kind 为枚举值，不是 type；未知参数返回 400）；例：GET /v1/rank?kind=seal&date=YYYYMMDD&limit=50 |
 | GET | `/v1/query/market` | `read:market` | 通用查询 market.* 表（table, date 或 start_date/end_date, code 或 codes≤200, filter=col=value/col>=value, fields=列投影, sort/order 任意字段排序, limit≤2000（>100 或 offset/游标累计≥1000 计重查询）, offset≤50000；有日期列时默认按 日期列 DESC + 代码 ASC 稳定排序，传 sort/order 可自定义排序（自定义排序不支持 cursor）；has_more/next_offset/next_cursor（keyset 游标，与 offset 互斥）精确翻页；code/codes 互斥；stock_profiles 附带 history_start/history_end/history_days/listing_days；limit_reason_list 当日官方未入库时自动并入盘中实时涨停原因，见 intraday_live_note） |
 | GET | `/v1/hot` | `read:market` | 热榜最新快照 |
 | GET | `/v1/news` | `read:news` | 新闻/快讯/公告（hours/source/keyword/codes/date_from/date_to/session=tonight/limit≤200/offset；min_importance=0..10、order=time\|importance、按标题跨来源去重） |
@@ -84,7 +84,7 @@
 | GET | `/v1/status` | `public` | 平台公开状态 |
 | GET | `/v1/register/policy` | `public` | 免费政策、永久 Starter 核心版（含 SkillHub）与短信注册状态（注册时无需设置密码，可在注册后设置；含 consent_version 用于 policy_version） |
 | POST | `/v1/register/send-code` | `public` | 发送注册短信验证码（公开；body 需 phone、agree=true、policy_version=consent_version；同号 60 秒 1 次、每日 5 次） |
-| POST | `/v1/register/verify` | `public` | 验证手机号注册并自动登录（公开；body 需 phone、code、agree=true、policy_version；password 可选；传 claim_code 时原地认领 Agent 试用 Key；无 claim_code 时创建默认 Key 但响应不返回明文 key（key_omitted=true，仅 prefix/masked）；成功响应附带 mcp 引导（bootstrap_url 一次性换取完整 MCP 配置，或沿用已认领试用 Key）、must_tell_user 与 next_action=configure_mcp） |
+| POST | `/v1/register/verify` | `public` | 验证手机号注册并自动登录（公开；body 需 phone、code、agree=true、policy_version；password 可选；传 claim_code 时原地认领 Agent 试用 Key；无 claim_code 时创建默认 Key 但响应不返回明文 key（key_omitted=true，仅 prefix/masked）；成功响应附带 mcp 引导（bootstrap_url 一次性换取完整 MCP 配置，或沿用已认领试用 Key）、informational_notice（提示性文案，兼容旧字段 must_tell_user（deprecated alias））与 next_action=configure_mcp） |
 | GET | `/v1/demo/{quote,daily,minutes,market,intraday,micro,review}` | `public` | 匿名体验接口（免登录；每 IP 12 次/分钟、200 次/日；结果截断；按现状提供）；例：/v1/demo/quote?symbols=600519、/v1/demo/review（默认最近交易日；匿名仅近 3 个交易日，更早 date 返回 403）、/v1/demo/micro?symbols=600519,000001 |
 | GET | `/v1/limit` | `read:market` | 涨跌停复盘：涨停/炸板/跌停、连板梯队与分层、涨停原因；compact=true 仅核心列，parts 只取指定块，fields 投影行字段（如 security_code,name,limit_times,first_time,open_times,reason）；offset 作用于各块 |
 | GET | `/v1/limit/intraday` | `read:market` | 分钟级封板快照（l1.limit_snapshot_1m）：当日涨停/炸板/跌停/触板股每分钟 price/bid1_v/bid1_price/ask1_v/ask1_price/seal_amount/limit_status/first_time/open_times；支持 date+code+start_time/end_time 查询，limit<=5000（默认 1000）、offset 分页；自 2026-12-26 起逐日归档并保留≥60交易日 |
@@ -140,6 +140,8 @@
 | GET | `/v1/recipes/index.json` | `public` | 配方索引（14 条） |
 | GET | `/v1/recipes/{rid}` | `public` | 单条配方详情（步骤/代码/坑/断言） |
 
+常用参数示例：`GET /v1/rank?kind=seal|press|amount&date=YYYYMMDD&limit=50`（参数 `date,kind,limit`；`kind` 是枚举值，不是 `type`）；MCP `get_stock_brief(symbols="600519", compact=true)`（`symbols` 为逗号分隔，兼容 `code` 别名）。
+
 ## MCP 工具
 
 | 工具 | Scope | 说明 |
@@ -152,7 +154,7 @@
 | `screen_market` | `read:market` | 服务端条件筛选/因子扫描（日线量价+估值+涨跌停价/连板；filter 逗号=AND 兼容 and，fields 兼容 security_name=name） |
 | `get_daily_review` | `read:market+read:l1+read:news` | 【复盘】市场/涨停/梯队/题材/龙虎榜/资金流/日历一次返回；sections 可按块裁剪 |
 | `get_limit_ladder` | `read:market+read:l1` | 【涨跌停】涨停/炸板/跌停/连板梯队/晋级率/溢价/原因；sections=live/intraday 追加实时池/分钟快照 |
-| `get_stock_brief` | `read:market+read:l1+read:f10+read:news` | 【个股/组合】1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观 |
+| `get_stock_brief` | `read:market+read:l1+read:f10+read:news` | 【个股/组合】symbols 为逗号分隔代码（不是数组；兼容 code 别名）；1 只生成个股一页纸，多只(≤20)生成组合简报；sections 可选行情/估值/F10/财务/股东/公告/新闻/微观 |
 | `get_intraday_overview` | `read:market+read:l1` | 【盘中】大盘/行业/题材/轮动/个股涨速/自选/封板事件/成交额曲线；sections=live/sentiment 追加特征/情绪 |
 | `get_quote` | `read:l1` | 实时最新快照（≤200 个代码，含封板标记/封单额/市场状态） |
 | `search_content` | `any` | 新闻/公告/研报/F10 混合检索（关键词+向量 RRF；返回 content_doc_id 供全文读取；结果含 source_type/content_readable/read_hint，url 可为 null；news/archive 仅标题/摘要不可全文读取） |

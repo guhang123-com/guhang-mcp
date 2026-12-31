@@ -9,7 +9,7 @@
   - `research`（market.research_reports 最近 90 天研报标题/机构/行业 + 已抓取全文）→ `read:market`
   - `anns`（market.announcement_list 最近 14 天公告标题 + 已抓取全文前 8k 字）→ `read:market`
 - 过滤：`date_from` / `date_to`（YYYYMMDD 或 YYYY-MM-DD，按 `doc_date`）、`code`（6 位 A 股代码，仅对有 `security_code` 的来源生效：f10/research/anns）。
-- 分页：`limit<=50`（默认 10，>20 消耗重查询额度）、`offset<=100`，`offset+limit<=120`；返回 `has_more`。
+- 分页：`limit<=50`（默认 10，>20 消耗重查询额度）、`offset<=100`，`offset+limit<=120`；返回 `has_more`；截断时用 `offset=next_offset` 再次调用（`retry_call` 仅为响应内建议而非输入参数，不要作为参数传入）；查询词 `q` 含中文/特殊字符必须 percent-encode（如 `q=%E4%B8%AD%E6%96%87`），否则网关返回 400 JSON 错误信封（含 request_id）。
 - 返回结果字段：`source`、`source_type`（news/announcement/research/f10/archive）、`source_table`、`content_doc_id`、`content_readable`（是否可读全文）、`read_hint`（下一步怎么读全文）、`chunk_no`、`security_code`、`title`、`snippet`、`url`（可为 `null`）、`source_name`、`date`、`doc_ts`、`importance`、`score`（RRF）、`matched_by`（keyword/vector）、`keyword_rank`、`vector_rank`、`vector_score`。
 - 可读性：公告/研报/F10 的 `content_readable=true`（凭 `content_doc_id` 调 `get_content_text` 读全文）；`news`/`archive` 仅标题/摘要，`content_readable=false`、`read_hint` 提示改用 `title`/`snippet`/`url` 或 `/v1/news`，不支持全文接口。
 - 降级与覆盖提示：向量模型未就绪/生成失败时 `mode_used=lexical`、`embedding.degraded=true` 且 `warnings` 说明；`embedding.index_coverage` 给出每个来源已索引文档数/最新日期/源最新日期，索引为空或落后源最新日期会写入 `warnings`，此时公告/研报自动改用源表关键词补充检索（`embedding.direct_fallback_sources`）并隐藏过期向量命中；语义相似不代表事实核验，必须核对原文、来源和日期。
