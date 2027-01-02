@@ -20,4 +20,4 @@
 ## 连接自检与升级
 - `GET https://guhang123.com/v1/meta/selfcheck`（MCP `get_selfcheck`）：数据库、语义层、definitions、最新 day_state、权限与有效工具、版本、升级链接，并含 `exploration` 探索度（`pct/used/total/level/scope/window_days/last_used/next_explorations/checklist/locked_tools`）与 `feedback` 提交指引；MCP `sections` 可用 `usage,quality,freshness,account,exploration`（逗号分隔；`fresh` 为 `freshness` 别名，`full` 返回全部块；`sections="exploration"` 返回完整能力 checklist 与 locked_tools）；
 - Skill 安装：下载 Skill zip 解压到 `~/.agents/skills`（会得到 `guhang/` 目录），进入该目录运行 `python scripts/guhang_skill.py check`；
-- Skill 下载：`https://guhang123.com/downloads/guhang-skill-0.23.9.zip`；变更日志：`https://guhang123.com/CHANGELOG.md`。
+- Skill 下载：`https://guhang123.com/downloads/guhang-skill-0.23.10.zip`；变更日志：`https://guhang123.com/CHANGELOG.md`。
